@@ -1,5 +1,6 @@
 "use client";
 
+import type { CommunityMapPlace } from "@/lib/community/types";
 import { useQuery } from "@tanstack/react-query";
 import * as maplibregl from "maplibre-gl";
 import type { Map as MapLibreMap } from "maplibre-gl";
@@ -130,6 +131,11 @@ export interface MapCanvasProps {
   ) => void;
   onUseLite: () => void;
   onRetry: () => void;
+  /** Unverified community reports that named no local government, per state. Omitted when the layer is off. */
+  communityCounts?: Record<string, number>;
+  /** Unverified community reports that named a local government, drawn at its centre point. */
+  communityPlaces?: CommunityMapPlace[];
+  onOpenCommunity?: (stateId: string, lga?: string) => void;
 }
 
 export function MapLibreCanvas({
@@ -145,6 +151,9 @@ export function MapLibreCanvas({
   onHoverEvent,
   onUseLite,
   onRetry,
+  communityCounts,
+  communityPlaces,
+  onOpenCommunity,
 }: MapCanvasProps) {
   const L = useDatasetLabels();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -629,6 +638,67 @@ export function MapLibreCanvas({
   useEffect(() => {
     if (layersReady) renderMarkersRef.current();
   }, [layersReady, selectedEventId]);
+
+  // Optional community layer: one dashed diamond per state with unverified reports. Kept in its own
+  // marker set so it never mixes with, or changes, the verified event markers and clusters.
+  const communityMarkersRef = useRef<maplibregl.Marker[]>([]);
+  const openCommunityRef = useRef(onOpenCommunity);
+  openCommunityRef.current = onOpenCommunity;
+  useEffect(() => {
+    const map = mapRef.current;
+    for (const marker of communityMarkersRef.current) marker.remove();
+    communityMarkersRef.current = [];
+    if (!map || !mapReady || !onOpenCommunity || (!communityCounts && !communityPlaces)) return;
+    const addMarker = (
+      lngLat: [number, number],
+      count: number,
+      label: string,
+      open: () => void,
+      options: { place: boolean; offset: [number, number] },
+    ) => {
+      const element = document.createElement("button");
+      element.type = "button";
+      element.className = options.place ? "nsm-community-marker nsm-community-place" : "nsm-community-marker";
+      element.setAttribute("aria-label", label);
+      element.title = label;
+      const span = document.createElement("span");
+      span.textContent = count > 999 ? "999+" : String(count);
+      element.appendChild(span);
+      element.addEventListener("click", (event) => {
+        event.stopPropagation();
+        open();
+      });
+      const marker = new maplibregl.Marker({ element, anchor: "center", offset: options.offset })
+        .setLngLat(lngLat)
+        .addTo(map);
+      communityMarkersRef.current.push(marker);
+    };
+    for (const place of communityPlaces ?? []) {
+      const stateName = states.find((state) => state.id === place.stateId)?.name ?? place.stateId;
+      addMarker(
+        [place.lng, place.lat],
+        place.count,
+        `${place.count} unverified community ${place.count === 1 ? "report" : "reports"} in ${place.lga}, ${stateName} in the last 30 days. Open them.`,
+        () => openCommunityRef.current?.(place.stateId, place.lga),
+        { place: true, offset: [0, 0] },
+      );
+    }
+    for (const state of states) {
+      const count = communityCounts?.[state.id] ?? 0;
+      if (count === 0) continue;
+      addMarker(
+        [state.labelPoint.lng, state.labelPoint.lat],
+        count,
+        `${count} unverified community ${count === 1 ? "report" : "reports"} in ${state.name} that did not name a local government, in the last 30 days. Open them.`,
+        () => openCommunityRef.current?.(state.id),
+        { place: false, offset: [14, -14] },
+      );
+    }
+    return () => {
+      for (const marker of communityMarkersRef.current) marker.remove();
+      communityMarkersRef.current = [];
+    };
+  }, [mapReady, communityCounts, communityPlaces, onOpenCommunity, states]);
 
   if (mapError) {
     return (

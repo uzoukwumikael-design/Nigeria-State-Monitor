@@ -7,6 +7,8 @@ import { ArrowLeft, LogOut, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CandidateQueue } from "@/components/review/candidate-queue";
+import { CommunityProblems, CommunityQueue } from "@/components/review/community-queue";
+import { listCommunityProblems, listCommunityQueue } from "@/lib/review-client";
 import { ClusterQueue } from "@/components/review/cluster-queue";
 import { PublicationQueue } from "@/components/review/publication-queue";
 import { ReviewLogin } from "@/components/review/review-login";
@@ -100,6 +102,22 @@ export function ReviewConsole() {
 
 function ReviewWorkspace({ session }: { session: ReviewSessionData }) {
   const queryClient = useQueryClient();
+  // Shares its cache key with the Community tab, so opening the tab does not fetch twice.
+  const communityQueue = useQuery({
+    queryKey: ["review-community"],
+    queryFn: listCommunityQueue,
+    staleTime: 30_000,
+    refetchInterval: 120_000,
+    retry: false,
+  });
+  const problemReports = useQuery({
+    queryKey: ["review-problems"],
+    queryFn: listCommunityProblems,
+    staleTime: 30_000,
+    refetchInterval: 120_000,
+    retry: false,
+  });
+  const pendingCommunity = (communityQueue.data?.length ?? 0) + (problemReports.data?.length ?? 0);
   const signOut = useMutation({
     mutationFn: signOutReviewer,
     onSuccess: () => {
@@ -172,6 +190,18 @@ function ReviewWorkspace({ session }: { session: ReviewSessionData }) {
             <TabsTrigger value="clusters">Clusters</TabsTrigger>
             <TabsTrigger value="publication">Publication</TabsTrigger>
             <TabsTrigger value="verification">Verification</TabsTrigger>
+            <TabsTrigger value="community">
+              Community
+              {pendingCommunity > 0 ? (
+                <span
+                  className="ml-1.5 rounded-full bg-warning px-1.5 font-mono text-[9px] font-semibold leading-4 text-canvas"
+                  aria-label={`${pendingCommunity} community items need a decision`}
+                  data-testid="community-pending"
+                >
+                  {pendingCommunity}
+                </span>
+              ) : null}
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="candidates" className="mt-3">
             <CandidateQueue />
@@ -184,6 +214,12 @@ function ReviewWorkspace({ session }: { session: ReviewSessionData }) {
           </TabsContent>
           <TabsContent value="verification" className="mt-3">
             <VerificationQueue />
+          </TabsContent>
+          <TabsContent value="community" className="mt-3">
+            <div className="space-y-3">
+              <CommunityProblems />
+              <CommunityQueue />
+            </div>
           </TabsContent>
         </Tabs>
 

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 import { categoryConfig } from "@/lib/config";
 import { volumeColor } from "@/lib/geo/volume";
+import type { CommunityMapPlace } from "@/lib/community/types";
 import { projectLngLat, type SvgMapData } from "@/lib/geo/projection";
 import type { StateStats } from "@/lib/intelligence";
 import type { IntelligenceEvent, StateGeo } from "@/lib/types";
@@ -26,6 +27,11 @@ interface LiteMapProps {
     eventId: string | null,
     point: { x: number; y: number } | null,
   ) => void;
+  /** Unverified community reports that named no local government, per state. Omitted when the layer is off. */
+  communityCounts?: Record<string, number>;
+  /** Unverified community reports that named a local government, drawn at its centre point. */
+  communityPlaces?: CommunityMapPlace[];
+  onOpenCommunity?: (stateId: string, lga?: string) => void;
 }
 
 async function fetchSvgMap(): Promise<SvgMapData> {
@@ -47,6 +53,9 @@ export function LiteMap({
   onSelectEvent,
   onHoverState,
   onHoverEvent,
+  communityCounts,
+  communityPlaces,
+  onOpenCommunity,
 }: LiteMapProps) {
   const L = useDatasetLabels();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -217,6 +226,119 @@ export function LiteMap({
             );
           })}
         </g>
+        {onOpenCommunity && (communityCounts || communityPlaces) ? (
+          <g data-testid="community-layer">
+            {(communityPlaces ?? []).map((place) => {
+              const projected = projectLngLat(place.lng, place.lat, data.projection);
+              const half = place.count >= 100 ? 9 : place.count >= 10 ? 8 : 6.5;
+              const stateName = stateById.get(place.stateId)?.name ?? place.stateId;
+              const label = `${place.count} unverified community ${place.count === 1 ? "report" : "reports"} in ${place.lga}, ${stateName} in the last 30 days. Open them.`;
+              const open = () => onOpenCommunity(place.stateId, place.lga);
+              return (
+                <g
+                  key={`community-place-${place.stateId}-${place.lga}`}
+                  role="link"
+                  tabIndex={0}
+                  aria-label={label}
+                  data-testid={`community-place-${place.stateId}-${place.lga}`}
+                  className="cursor-pointer outline-none focus-visible:brightness-150"
+                  onClick={(mouseEvent) => {
+                    mouseEvent.stopPropagation();
+                    open();
+                  }}
+                  onKeyDown={(keyEvent) => {
+                    if (keyEvent.key === "Enter" || keyEvent.key === " ") {
+                      keyEvent.preventDefault();
+                      open();
+                    }
+                  }}
+                >
+                  <title>{label}</title>
+                  <rect
+                    x={projected.x - half}
+                    y={projected.y - half}
+                    width={half * 2}
+                    height={half * 2}
+                    rx={2}
+                    transform={`rotate(45 ${projected.x} ${projected.y})`}
+                    fill="#2e1f4d"
+                    stroke="#c4b5fd"
+                    strokeWidth={1.2}
+                    strokeDasharray="2.5 1.8"
+                  />
+                  <text
+                    x={projected.x}
+                    y={projected.y + 3}
+                    textAnchor="middle"
+                    fontSize={place.count >= 100 ? 7.5 : 9}
+                    fontWeight={700}
+                    fill="#ede9fe"
+                    style={{ pointerEvents: "none" }}
+                  >
+                    {place.count > 99 ? "99+" : place.count}
+                  </text>
+                </g>
+              );
+            })}
+            {data.states.map((svgState) => {
+              const count = communityCounts?.[svgState.id] ?? 0;
+              if (count === 0) return null;
+              const [labelX, labelY] = svgState.label;
+              const x = labelX + 11;
+              const y = labelY - 11;
+              const half = count >= 100 ? 11 : count >= 10 ? 10 : 8.5;
+              const name = stateById.get(svgState.id)?.name ?? svgState.name;
+              const label = `${count} unverified community ${count === 1 ? "report" : "reports"} in ${name} that did not name a local government, in the last 30 days. Open them.`;
+              const open = () => onOpenCommunity(svgState.id);
+              return (
+                <g
+                  key={`community-${svgState.id}`}
+                  role="link"
+                  tabIndex={0}
+                  aria-label={label}
+                  data-testid={`community-bubble-${svgState.id}`}
+                  className="cursor-pointer outline-none focus-visible:brightness-150"
+                  onClick={(mouseEvent) => {
+                    mouseEvent.stopPropagation();
+                    open();
+                  }}
+                  onKeyDown={(keyEvent) => {
+                    if (keyEvent.key === "Enter" || keyEvent.key === " ") {
+                      keyEvent.preventDefault();
+                      open();
+                    }
+                  }}
+                >
+                  <title>{label}</title>
+                  {/* A rotated square with a dashed edge, so it can never be mistaken for a verified event dot. */}
+                  <rect
+                    x={x - half}
+                    y={y - half}
+                    width={half * 2}
+                    height={half * 2}
+                    rx={3}
+                    transform={`rotate(45 ${x} ${y})`}
+                    fill="#2e1f4d"
+                    stroke="#c4b5fd"
+                    strokeWidth={1.4}
+                    strokeDasharray="3 2"
+                  />
+                  <text
+                    x={x}
+                    y={y + 3.6}
+                    textAnchor="middle"
+                    fontSize={count >= 100 ? 9 : 10.5}
+                    fontWeight={700}
+                    fill="#ede9fe"
+                    style={{ pointerEvents: "none" }}
+                  >
+                    {count > 999 ? "999+" : count}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        ) : null}
         <g>
           {plottedEvents.map((event) => {
             const coordinates = event.coordinates;

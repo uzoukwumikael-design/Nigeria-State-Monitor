@@ -1,11 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
   Layers,
   List,
   Map as MapIcon,
+  MessagesSquare,
   MousePointerClick,
   RotateCcw,
   X,
@@ -13,6 +16,7 @@ import {
 import { ALL_CATEGORIES } from "@/components/dashboard/category-icon";
 import { Button } from "@/components/ui/button";
 import { LiteMap } from "@/components/map/lite-map";
+import { fetchCommunityMap, fetchConfig } from "@/lib/community/client";
 import { categoryConfig } from "@/lib/config";
 import { formatCoordinates, relativeTime } from "@/lib/format";
 import { STATE_BY_ID } from "@/lib/geo/states";
@@ -76,6 +80,39 @@ export function MapPanel({
   } | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
   const [mapKey, setMapKey] = useState(0);
+  const router = useRouter();
+  const [showCommunity, setShowCommunity] = useState(false);
+  // The toggle only exists where community reports work, so there is never a dead control.
+  const communityConfig = useQuery({
+    queryKey: ["community-config"],
+    queryFn: fetchConfig,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const communityAvailable = communityConfig.data?.available === true;
+  const communityMap = useQuery({
+    queryKey: ["community-map"],
+    queryFn: fetchCommunityMap,
+    enabled: showCommunity && communityAvailable,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const communityLayerOn = showCommunity && communityAvailable;
+  const communityCounts = useMemo<Record<string, number> | undefined>(() => {
+    if (!communityLayerOn) return undefined;
+    return Object.fromEntries((communityMap.data?.data.statewide ?? []).map((entry) => [entry.stateId, entry.count]));
+  }, [communityLayerOn, communityMap.data]);
+  const communityPlaces = useMemo(
+    () => (communityLayerOn ? (communityMap.data?.data.places ?? []) : undefined),
+    [communityLayerOn, communityMap.data],
+  );
+  const openCommunity = useMemo(
+    () => (stateId: string, lga?: string) =>
+      router.push(
+        `/community?state=${encodeURIComponent(stateId)}${lga ? `&lga=${encodeURIComponent(lga)}` : ""}`,
+      ),
+    [router],
+  );
 
   const selectedState = STATE_BY_ID.get(selectedStateId ?? "") ?? null;
   const hoveredState = hoverState
@@ -242,6 +279,23 @@ export function MapPanel({
           </span>
         )}
         <div className="ml-auto flex items-center gap-1">
+          {communityAvailable ? (
+            <button
+              type="button"
+              onClick={() => setShowCommunity((value) => !value)}
+              aria-pressed={showCommunity}
+              title="Show unverified community reports by state (last 30 days). Kept separate from verified events."
+              className={cn(
+                "inline-flex h-6 items-center gap-1 rounded border px-1.5 font-mono text-[8px] uppercase tracking-[0.06em] transition-colors focus-visible:outline-2 focus-visible:outline-info",
+                showCommunity
+                  ? "border-[#c4b5fd]/60 bg-[#2e1f4d] text-[#ede9fe]"
+                  : "border-line bg-canvas text-faint hover:text-muted",
+              )}
+            >
+              <MessagesSquare className="size-2.5" aria-hidden />
+              <span>Community</span>
+            </button>
+          ) : null}
           <div
             className="hidden h-6 items-center rounded border border-line bg-canvas p-0.5 sm:inline-flex"
             role="group"
@@ -321,6 +375,9 @@ export function MapPanel({
             onSelectEvent={selectEvent}
             onHoverState={handleHoverState}
             onHoverEvent={handleHoverEvent}
+            communityCounts={communityCounts}
+            communityPlaces={communityPlaces}
+            onOpenCommunity={openCommunity}
           />
         ) : (
           <MapLibreCanvas
@@ -335,6 +392,9 @@ export function MapPanel({
             onSelectEvent={selectEvent}
             onHoverState={handleHoverState}
             onHoverEvent={handleHoverEvent}
+            communityCounts={communityCounts}
+            communityPlaces={communityPlaces}
+            onOpenCommunity={openCommunity}
             onUseLite={() => setLiteMode(true, "manual")}
             onRetry={() => {
               setMapKey((value) => value + 1);
@@ -383,6 +443,19 @@ export function MapPanel({
             markers are LGA/state representative points, not exact incident
             locations
           </p>
+          {showCommunity ? (
+            <p className="mt-1 flex items-center gap-1.5 border-t border-line/60 pt-1 font-mono text-[7px] uppercase tracking-[0.04em] text-[#c4b5fd]">
+              <span
+                className="inline-block size-2 rotate-45 border border-dashed border-[#c4b5fd] bg-[#2e1f4d]"
+                aria-hidden
+              />
+              {communityMap.isPending
+                ? "loading community reports…"
+                : communityMap.isError
+                  ? "community reports could not be loaded"
+                  : "community reports · unverified · at local-government or state centre points · last 30 days · not in event counts"}
+            </p>
+          ) : null}
         </div>
 
         <p className="pointer-events-none absolute bottom-1 right-1 z-10 rounded bg-canvas/70 px-1 py-0.5 font-mono text-[7px] tracking-[0.02em] text-faint/80">

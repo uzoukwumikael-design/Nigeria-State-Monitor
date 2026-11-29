@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   Building2,
   Compass,
@@ -10,6 +11,7 @@ import {
   LayoutGrid,
   MapPinned,
   Menu,
+  MessagesSquare,
   Rss,
   Scale,
   Search,
@@ -27,6 +29,7 @@ import type { Category } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { HealthPill } from "@/components/dashboard/health-pill";
+import { LegalMenu } from "@/components/legal/legal-menu";
 import { useDashboardStore } from "@/lib/store";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -36,7 +39,9 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   current?: boolean;
-  onSelect: () => void;
+  /** When set, the item is a real link to another page. */
+  href?: string;
+  onSelect?: () => void;
 }
 
 export function TopBar({
@@ -96,6 +101,12 @@ export function TopBar({
       onSelect: () => setHistoryOpen(true),
     },
     {
+      key: "community",
+      label: "Community",
+      icon: MessagesSquare,
+      href: "/community",
+    },
+    {
       key: "sources",
       label: "Sources",
       icon: Rss,
@@ -146,6 +157,19 @@ export function TopBar({
       >
         {items.map((item) => {
           const Icon = item.icon;
+          const className = cn(
+            item.current && "border-info/25 bg-info/10 text-info hover:bg-info/10",
+          );
+          if (item.href) {
+            return (
+              <Button key={item.key} asChild variant="ghost" size="sm" className={className}>
+                <Link href={item.href}>
+                  <Icon aria-hidden />
+                  {item.label}
+                </Link>
+              </Button>
+            );
+          }
           return (
             <Button
               key={item.key}
@@ -153,10 +177,7 @@ export function TopBar({
               size="sm"
               aria-current={item.current ? "page" : undefined}
               onClick={item.onSelect}
-              className={cn(
-                item.current &&
-                  "border-info/25 bg-info/10 text-info hover:bg-info/10",
-              )}
+              className={className}
             >
               <Icon aria-hidden />
               {item.label}
@@ -226,6 +247,18 @@ export function TopBar({
                 .filter((item) => item.key !== "notes")
                 .map((item) => {
                   const Icon = item.icon;
+                  const itemClass = cn(
+                    "flex items-center gap-2 rounded px-2.5 py-2 text-left text-[12px] text-muted hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-info",
+                    item.current && "bg-info/10 text-info",
+                  );
+                  if (item.href) {
+                    return (
+                      <Link key={item.key} href={item.href} className={itemClass} onClick={() => setMenuOpen(false)}>
+                        <Icon className="size-3.5" aria-hidden />
+                        {item.label}
+                      </Link>
+                    );
+                  }
                   return (
                     <button
                       key={item.key}
@@ -233,12 +266,9 @@ export function TopBar({
                       aria-current={item.current ? "page" : undefined}
                       onClick={() => {
                         setMenuOpen(false);
-                        item.onSelect();
+                        item.onSelect?.();
                       }}
-                      className={cn(
-                        "flex items-center gap-2 rounded px-2.5 py-2 text-left text-[12px] text-muted hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-info",
-                        item.current && "bg-info/10 text-info",
-                      )}
+                      className={itemClass}
                     >
                       <Icon className="size-3.5" aria-hidden />
                       {item.label}
@@ -258,6 +288,8 @@ export function TopBar({
         >
           <Info aria-hidden />
         </Button>
+
+        <LegalMenu />
       </div>
     </header>
   );
