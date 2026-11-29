@@ -237,7 +237,7 @@ Admin commands prefer `MIGRATION_DATABASE_URL` (session pooler or direct connect
 
 Verified locally:
 
-- All ten migrations apply and all ten roll back to an empty application schema.
+- All migrations apply and all roll back to an empty application schema.
 - PostGIS 3.6 loads in the `extensions` schema, all 37 state boundaries are valid, and the demo snapshot round-trips exactly through SQL.
 - 74 demo events, 8 demo sources, evidence links, timelines and relations match the in-memory snapshot.
 - Anonymous access sees 0 demo events, 37 public states and 0 demo evidence rows.
@@ -259,3 +259,13 @@ Not yet verified:
 - Reviewer authentication, role policies and security-definer write RPCs are not implemented; review decisions are CLI-only.
 - No hosted ingestion, hosted production dataset or event publication exists. The live capture run used an ephemeral PGlite database.
 - No live AI provider is configured or tested; enrichment is exercised with fixture providers only. Clustering is pure and not persisted; verification transitions exist only as a server-side store with no CLI/UI or reviewer authentication.
+
+## Community reports (migration 0012)
+
+`community_reports`, `community_comments`, `community_votes` and `community_flags` hold user-posted, unverified content (see `docs/COMMUNITY.md`). They reference `states(id)` and nothing in the event pipeline references them. Visitor identifiers are stored only as SHA-256 hashes, votes and flags are unique per visitor per target, and moderation decisions record the reviewer ID and note on the row. RLS is enabled, `anon` and `authenticated` are denied, and only the server role can read or write.
+
+Migration 0013 adds `community_comments.parent_id` (one level of replies, enforced by a trigger), `community_notices` (replies aimed at a hashed visitor) and `community_media` (re-encoded JPEG photos, at most three per report, stored as bytes and served only while the report is published).
+
+Migration 0014 adds `screen_reason` on reports and comments (held by the automatic text check), `community_media.approved` (photo pre-moderation), author-facing notice kinds, `community_accounts` (username and salted scrypt hash, with a lockout counter), `community_sessions` (SHA-256 of the session token) and `community_push_subscriptions` (Web Push endpoints, at most five per person). Accounts and browser ids share one hashed identity space, so signing in simply moves rows from the browser's hash to the account's.
+
+Migration 0015 adds `community_problem_reports` (takedown requests, "about me", privacy requests and bugs; private to reviewers; handled ones are deleted after 180 days). The app also deletes removed posts after 90 days, notices after 60 days, expired sessions and dead notification devices as people use it.

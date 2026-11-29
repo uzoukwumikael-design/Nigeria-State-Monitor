@@ -203,7 +203,7 @@ It never creates an event, writes `event_clusters` or touches the public publish
 | Live dry-run | 15 feed items fetched; 9 accepted for review; 6 rejected (3 out-of-scope sections, 3 no-Nigeria signal) |
 | Live dry-run classification | 4 `pending`, 5 `needs_review`; no event created |
 | Live PGlite/PostGIS run | 9 articles inserted, 9 candidates inserted (4 `pending`, 5 `needs_review`), 0 duplicates; 6 rejected |
-| Local database gate | 10 migrations applied and rolled back; review-queue, reviewer-audit, AI-enrichment and verification timeline/audit RLS verified |
+| Local database gate | all migrations applied and rolled back; review-queue, reviewer-audit, AI-enrichment and verification timeline/audit RLS verified |
 | Post-0009 live recheck (6 Nov) | 15 fetched; 6 accepted, 9 rejected; 6 candidates inserted (2 `pending`, 4 `needs_review`), 0 duplicates; no event |
 | Unit/integration suite | 204 tests across 31 files, including ingestion, reviewer decisions, AI enrichment, clustering, verification and PGlite idempotency/health/audit/RLS |
 

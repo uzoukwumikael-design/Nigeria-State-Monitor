@@ -1,6 +1,7 @@
 import { loadEnvConfig } from "@next/env";
 import { inspectMigrations } from "@/lib/data/postgres/migrations";
 import { loadMigrationBundles } from "@/lib/data/postgres/load-migrations";
+import { evaluateCommunityLaunch } from "@/lib/setup/community-launch";
 import { evaluateGoLiveEnv, type CheckStatus } from "@/lib/setup/golive";
 import { openDriver, resolveDatabaseUrl } from "../db/connection";
 
@@ -11,6 +12,11 @@ async function main(): Promise<void> {
   const { checks, ready } = evaluateGoLiveEnv(process.env);
   console.log("Nigeria State Monitor — go-live check\n");
   for (const check of checks) console.log(`${MARK[check.status]} ${check.label.padEnd(24)} ${check.detail}`);
+
+  const community = evaluateCommunityLaunch(process.env);
+  console.log("\nCommunity forum: public launch checklist");
+  for (const check of community.checks) console.log(`${MARK[check.status]} ${check.label.padEnd(24)} ${check.detail}`);
+  console.log(community.readyForPublicLaunch ? "Community forum: ready for a public launch." : "Community forum: finish the ! lines before a public launch.");
 
   let databaseReady = false;
   if (resolveDatabaseUrl("admin")) {

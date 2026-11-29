@@ -181,7 +181,7 @@ npm run db:setup
 
 This runs, in order:
 
-1. `db:migrate` — all ten checksummed migrations through `MIGRATION_DATABASE_URL` (or `DATABASE_URL` if the former is absent).
+1. `db:migrate` — all checksummed migrations through `MIGRATION_DATABASE_URL` (or `DATABASE_URL` if the former is absent).
 2. `db:seed-demo` — 37 authoritative GRID3 state boundaries and the fictional 74-event demo snapshot.
 3. `db:verify --expect=demo` — strict migration, data, RLS and public-view verification.
 

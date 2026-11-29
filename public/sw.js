@@ -29,7 +29,7 @@ const NAVIGATION_HARD_MS = 45000;
 const API_SLOW_MS = 6000;
 const API_HARD_MS = 30000;
 
-const NEVER_CACHE = ["/api/review", "/api/cron", "/api/system/health", "/review"];
+const NEVER_CACHE = ["/api/review", "/api/cron", "/api/system/health", "/api/community", "/community", "/review"];
 const STATIC_PREFIXES = ["/_next/static/", "/data/", "/maplibre/"];
 const STATIC_FILES = ["/icon.svg", "/manifest.webmanifest"];
 
@@ -288,4 +288,46 @@ self.addEventListener("message", (event) => {
   const data = event.data;
   if (!data || typeof data !== "object") return;
   if (data.type === "nsm-precache") event.waitUntil(precache(data));
+});
+
+// Reply notifications (Web Push). The server sends { title, body, url }. The url is only ever followed
+// when it is a path on this site, so a bad payload can never send someone elsewhere.
+function safeSitePath(value) {
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\")
+    ? value
+    : "/community";
+}
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {};
+  }
+  const title = typeof data.title === "string" && data.title ? data.title.slice(0, 80) : "Nigeria State Monitor";
+  const body = typeof data.body === "string" ? data.body.slice(0, 160) : "";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      tag: "nsm-community",
+      data: { url: safeSitePath(data.url) },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = safeSitePath(event.notification.data && event.notification.data.url);
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      for (const client of windows) {
+        if (client.url && new URL(client.url).origin === self.location.origin && "focus" in client) {
+          if ("navigate" in client) client.navigate(url);
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
 });

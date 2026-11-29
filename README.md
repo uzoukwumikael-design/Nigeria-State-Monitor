@@ -146,7 +146,7 @@ Verified on 7 November 2026 in a clean install (typecheck, lint, 470 tests, loca
 | TypeScript | `npm run typecheck` | Pass |
 | ESLint | `npm run lint` | Pass |
 | Unit / RTL / PostGIS | `npm run test` | 470 tests across 71 files |
-| Local database | `npm run db:verify:local` | 10 migrations applied and rolled back; 37 states, 8 sources, 74 events; review-queue, reviewer-audit, AI-enrichment and verification-transition RLS verified |
+| Local database | `npm run db:verify:local` | all migrations applied and rolled back; 37 states, 8 sources, 74 events; review-queue, reviewer-audit, AI-enrichment and verification-transition RLS verified |
 | Production build | `npm run build` | Pass; `/` First Load JS 209 kB (Economy and History dialogs load on demand) |
 | Browser acceptance | `npm run test:e2e` | 5 passed, 3 desktop-only specs intentionally skipped in the mobile project |
 
@@ -167,7 +167,7 @@ Capture was verified on 5 November 2026 against the live Premium Times feed; rev
 | Clustering gates | `npm run test` | Category/state/time gates, 72-hour boundary, distinct-record refusal, LGA and headline-number conflict caps, same-publisher/syndication non-independence, 0.86/0.70 thresholds and no mutation |
 | Verification transitions | `npm run test` | Allowed/terminal transitions, independent-group counting, official confirmation, reviewer-approved corroboration, retraction evidence, invalid reviewer/rationale, transactional event/timeline/audit rows, unchanged event count and RLS |
 | Idempotency / health / RLS | `npm run test` | Covered by the PGlite ingestion, review, AI and verification integration suites |
-| Migration and rollback | `npm run db:verify:local` | 10 migrations applied and rolled back; review-queue, reviewer-audit, AI-enrichment and verification RLS verified |
+| Migration and rollback | `npm run db:verify:local` | all migrations applied and rolled back; review-queue, reviewer-audit, AI-enrichment and verification RLS verified |
 
 The live feed composition changes continuously; these counts describe the observed run. A post-`0009` recheck on 6 November fetched 15 items and inserted 6 candidates (2 pending, 4 needs review) with 0 duplicates and no event. The source is **restricted**, not approved for republication. No live AI call, candidate-to-event publication, hosted database write or scheduler run is claimed. Reviewer acceptance is evidence review only; verification transitions apply only to an already-existing event.
 
@@ -236,6 +236,8 @@ State boundaries: **GRID3 Nigeria State Boundaries v2** (2022), distributed by *
 | `docs/INGESTION.md` | Phase 5 RSS capture, review queue, commands and limits |
 | `docs/DATABASE_SCHEMA.md` | Postgres/PostGIS schema and retention |
 | `docs/SUPABASE_SETUP.md` | Hosted Supabase project, pooler, SSL, setup and troubleshooting |
+| `docs/LAUNCH_CHECKLIST.md` | Everything to do before a public launch, with the emergency runbook |
+| `docs/COMMUNITY.md` | Community reports forum: posting, votes, comments, moderation, API |
 | `docs/AI_PIPELINE.md` | Ingestion, classification, AI enrichment boundary, clustering and safeguards |
 | `docs/API_DOCUMENTATION.md` | API contracts and error format |
 | `docs/TESTING.md` | Test strategy and commands |

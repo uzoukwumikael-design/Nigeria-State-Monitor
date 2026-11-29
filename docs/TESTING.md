@@ -26,7 +26,7 @@
 - Search: state name, alias (`FCT`, `Abuja`), LGA, category, event title; diacritics/case; minimum query length.
 - Timestamp handling: UTC storage, Africa/Lagos display, relative-time boundaries.
 - Validation: invalid state/category/window/limit → typed errors.
-- Database: all ten migrations apply in order and roll back in reverse; checksum changes are rejected; 37 state boundaries load from checked-in GeoJSON; the 74-event demo snapshot round-trips exactly through SQL; repository returns sources, evidence, timeline and relations; production mode rejects demo rows; anonymous roles see non-demo public views only and cannot read raw `events`, `ingestion_candidates`, `candidate_reviews`, `ai_enrichments`, `event_updates` or `audit_logs`; `inspectMigrations()` reports applied/pending/changed/unknown before and after rollback.
+- Database: all migrations apply in order and roll back in reverse; checksum changes are rejected; 37 state boundaries load from checked-in GeoJSON; the 74-event demo snapshot round-trips exactly through SQL; repository returns sources, evidence, timeline and relations; production mode rejects demo rows; anonymous roles see non-demo public views only and cannot read raw `events`, `ingestion_candidates`, `candidate_reviews`, `ai_enrichments`, `event_updates` or `audit_logs`; `inspectMigrations()` reports applied/pending/changed/unknown before and after rollback.
 - Ingestion: entity decoding is one-pass; markup, scripts, images and WordPress trailers are stripped; excerpts stay within the source limit; article URLs reject non-HTTPS, credentials, non-default ports and foreign hosts and remove tracking parameters; RSS 2.0 parsing rejects DTD/ENTITY, malformed XML, non-RSS documents and empty feeds; promoted and out-of-scope sections are rejected; category/geography priors resolve clear cases and return explicit ambiguity for multiple states, “Niger” homonyms, “Niger Delta” and ordinary-word LGA collisions; no proposal is accepted automatically.
 - Ingestion persistence: deterministic articles/candidates round-trip through PGlite/PostGIS; repeated feeds are idempotent; failures increment source-health failures and the next success resets the streak; anonymous review-queue reads are denied and `service_role` access is allowed.
 - Reviewer decisions: identity pattern, resolved category/state requirements, state correction clearing a stale LGA, mandatory rejection rationale, notes bounds, refusal to re-decide, transactional status guard, append-only audit values, no event creation, and audit-table RLS/privileges.
@@ -125,7 +125,7 @@ Verified on 7 November 2026:
 | TypeScript | `npm run typecheck` | Pass |
 | ESLint | `npm run lint` | Pass |
 | Unit / RTL / PostGIS | `npm run test` | 204 tests across 31 files |
-| Local database | `npm run db:verify:local` | Pass: 10 migrations, seed, repository, review-queue, reviewer-audit, AI-enrichment and verification-transition RLS, rollback |
+| Local database | `npm run db:verify:local` | Pass: all migrations, seed, repository, review-queue, reviewer-audit, AI-enrichment and verification-transition RLS, rollback |
 | Production build | `npm run build` | Pass; `/` First Load JS 205 kB |
 | Browser acceptance | `npm run test:e2e` | 5 passed, 3 desktop-only specs intentionally skipped in the mobile project |
 | Live feed dry-run | `npm run ingest:dry-run` | 15 fetched, 9 accepted, 6 rejected; no writes |

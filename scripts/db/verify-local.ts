@@ -323,6 +323,21 @@ async function main(): Promise<void> {
     );
     const version = postgis.rows[0]?.version ?? "unavailable";
 
+    // Community forum: every table is server-only (RLS on, no anonymous or signed-in reads or writes).
+    const communityTables = await driver.query<{ tablename: string; rowsecurity: boolean; anon: boolean; authed: boolean }>(
+      `select tablename, rowsecurity,
+              has_table_privilege('anon', format('public.%I', tablename), 'select,insert,update,delete') as anon,
+              has_table_privilege('authenticated', format('public.%I', tablename), 'select,insert,update,delete') as authed
+       from pg_tables
+       where schemaname = 'public' and tablename like 'community\_%'`,
+    );
+    assert.equal(communityTables.rows.length, 10, "Expected the 10 community tables.");
+    for (const row of communityTables.rows) {
+      assert.equal(row.rowsecurity, true, `${row.tablename} has RLS disabled.`);
+      assert.equal(row.anon, false, `${row.tablename} is accessible to anon.`);
+      assert.equal(row.authed, false, `${row.tablename} is accessible to authenticated.`);
+    }
+
     await rollbackMigrations(driver, bundles, { all: true });
     const rolledBackStatus = await inspectMigrations(driver, bundles);
     assert.equal(rolledBackStatus.pending.length, bundles.length);
@@ -333,6 +348,7 @@ async function main(): Promise<void> {
     );
     assert.equal(remaining.rows[0]?.count, 0);
 
+
     console.log("PASS — local PostGIS migration, seed, repository and RLS verification");
     console.log(`PostGIS ${version}`);
     console.log("37 states, 8 demo sources, 74 demo events");
@@ -341,6 +357,7 @@ async function main(): Promise<void> {
     console.log("AI enrichment proposals: RLS enabled; append-only; anon/authenticated denied");
     console.log("Verification timeline and audit: RLS enabled; anon/authenticated denied");
     console.log("Publication links and scheduler lease: RLS enabled; append-only; anon/authenticated denied");
+    console.log(`Community forum (${communityTables.rows.length} tables): RLS enabled; anon/authenticated denied`);
     console.log("Anonymous published view: 0 demo events exposed; raw event table denied");
     console.log("All migrations rolled back; application tables removed");
   } finally {

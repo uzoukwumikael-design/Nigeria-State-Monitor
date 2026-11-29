@@ -50,6 +50,12 @@ const nextConfig: NextConfig = {
     return [
       { source: "/(.*)", headers: securityHeaders },
       {
+        // User photos are plain images. This later rule replaces the page policy with a locked-down one,
+        // so a photo can never run anything even if opened directly.
+        source: "/api/:scope(community|review/community)/media/:path*",
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; sandbox" }],
+      },
+      {
         source: "/sw.js",
         headers: [
           { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
