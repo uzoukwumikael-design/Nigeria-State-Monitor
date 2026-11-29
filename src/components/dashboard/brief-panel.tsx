@@ -8,8 +8,10 @@ import {
   Gauge,
   Layers,
   MapPin,
+  MessagesSquare,
   ShieldCheck,
 } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InfoTooltip } from "@/components/ui/tooltip";
@@ -675,6 +677,13 @@ function StateBrief({
       >
         <Layers className="size-2.5" aria-hidden /> Open {zone.name} zone
         profile
+      </Button>
+
+      <Button asChild variant="outline" size="xs" className="mt-1.5 w-full">
+        <Link href={`/community?state=${state.id}`}>
+          <MessagesSquare className="size-2.5" aria-hidden /> Community reports from{" "}
+          {state.name}
+        </Link>
       </Button>
 
       <p className="mt-2 pb-1 font-mono text-[8px] uppercase tracking-[0.08em] text-faint">

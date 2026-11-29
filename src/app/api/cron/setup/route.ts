@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getPostgresDriver } from "@/lib/data/postgres/client";
 import { loadMigrationBundles } from "@/lib/data/postgres/load-migrations";
 import { authorizeCronRequest, configuredCronSecret } from "@/lib/scheduler/auth";
+import { evaluateCommunityLaunch } from "@/lib/setup/community-launch";
 import { evaluateGoLiveEnv } from "@/lib/setup/golive";
 import { runSetup } from "@/lib/setup/run-setup";
 
@@ -51,6 +52,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
         ...summary,
         log,
         configuration: evaluateGoLiveEnv(process.env),
+        communityLaunch: evaluateCommunityLaunch(process.env),
         requestId: id,
       },
       200,
