@@ -60,13 +60,29 @@ function setup() {
     return new Response(network.body, { status: 200, headers: { "content-type": "text/plain" } });
   };
 
+  const shown: { title: string; options: Record<string, unknown> }[] = [];
+  const opened: string[] = [];
+  const navigated: string[] = [];
+  // The first entry is the open tab the worker posts "served from cache" messages to; it has no url or focus,
+  // so notification clicks skip it.
+  const windowList: { url?: string; postMessage?: (message: unknown) => void; focus?: () => Promise<void>; navigate?: (url: string) => void }[] = [
+    { postMessage: (message: unknown) => posted.push(message) },
+  ];
   const self = {
     location: { origin: ORIGIN, href: ORIGIN + "/sw.js?v=test" },
+    registration: {
+      showNotification: async (title: string, options: Record<string, unknown>) => {
+        shown.push({ title, options });
+      },
+    },
     addEventListener: (type: string, handler: Handler) => handlers.set(type, handler),
     skipWaiting: async () => undefined,
     clients: {
       claim: async () => undefined,
-      matchAll: async () => [{ postMessage: (message: unknown) => posted.push(message) }],
+      matchAll: async () => windowList,
+      openWindow: async (url: string) => {
+        opened.push(url);
+      },
     },
   };
   const caches = {
@@ -90,6 +106,7 @@ function setup() {
     Response,
     Headers,
     URL,
+    JSON,
     AbortController,
     setTimeout,
     clearTimeout,
@@ -122,7 +139,26 @@ function setup() {
     return request;
   };
 
-  return { fire, lifecycle, message, network, posted, cacheMap, get, background };
+  async function push(payload: unknown, raw = false) {
+    let pending: Promise<unknown> | undefined;
+    handlers.get("push")!({
+      data: payload === undefined ? null : { json: () => (raw ? JSON.parse(String(payload)) : payload) },
+      waitUntil: (value: Promise<unknown>) => (pending = value),
+    });
+    await pending;
+  }
+  async function click(data: unknown) {
+    let pending: Promise<unknown> | undefined;
+    let closed = false;
+    handlers.get("notificationclick")!({
+      notification: { data, close: () => (closed = true) },
+      waitUntil: (value: Promise<unknown>) => (pending = value),
+    });
+    await pending;
+    return closed;
+  }
+
+  return { fire, lifecycle, message, network, posted, cacheMap, get, background, push, click, shown, opened, navigated, windowList };
 }
 
 let sw: ReturnType<typeof setup>;
@@ -134,7 +170,7 @@ describe("service worker routing", () => {
   it("ignores non-GET, cross-origin and never-cached endpoints", async () => {
     expect(await sw.fire(new Request(ORIGIN + "/api/events", { method: "POST" }))).toBe("ignored");
     expect(await sw.fire(new Request("https://other.test/api/events"))).toBe("ignored");
-    for (const path of ["/api/review/candidates", "/api/cron/ingest", "/api/system/health", "/review", "/api/events?_rsc=1"]) {
+    for (const path of ["/api/review/candidates", "/api/cron/ingest", "/api/system/health", "/review", "/api/community/reports", "/community", "/api/events?_rsc=1"]) {
       expect(await sw.fire(sw.get(path))).toBe("ignored");
     }
     expect(sw.network.calls).toBe(0);
@@ -341,5 +377,50 @@ describe("slow networks", () => {
     );
     await vi.advanceTimersByTimeAsync(31_000);
     expect(await settled).toBe("rejected");
+  });
+});
+
+describe("service worker notifications", () => {
+  it("shows a short notification from the push payload", async () => {
+    await sw.push({ title: "New comment on your report", body: "Ada supports it: Flooded road", url: "/community/abc" });
+    expect(sw.shown).toHaveLength(1);
+    expect(sw.shown[0]?.title).toBe("New comment on your report");
+    expect(sw.shown[0]?.options).toMatchObject({ body: "Ada supports it: Flooded road", tag: "nsm-community", data: { url: "/community/abc" } });
+  });
+
+  it("falls back safely when the payload is missing, malformed or hostile", async () => {
+    await sw.push(undefined);
+    await sw.push("{not json", true);
+    await sw.push({ title: "x".repeat(500), body: "y".repeat(500), url: "https://evil.example/phish" });
+    await sw.push({ title: 5, body: null, url: "//evil.example" });
+    expect(sw.shown).toHaveLength(4);
+    expect(sw.shown[0]?.title).toBe("Nigeria State Monitor");
+    expect(sw.shown[1]?.title).toBe("Nigeria State Monitor");
+    expect(sw.shown[2]?.title.length).toBe(80);
+    expect((sw.shown[2]?.options.body as string).length).toBe(160);
+    for (const item of sw.shown.slice(2)) expect(item.options.data).toEqual({ url: "/community" });
+  });
+
+  it("opens the report when clicked and never follows an outside address", async () => {
+    expect(await sw.click({ url: "/community/abc" })).toBe(true);
+    expect(sw.opened).toEqual(["/community/abc"]);
+    await sw.click({ url: "https://evil.example" });
+    await sw.click(undefined);
+    expect(sw.opened).toEqual(["/community/abc", "/community", "/community"]);
+  });
+
+  it("reuses an open window of this site instead of opening another", async () => {
+    let focused = false;
+    sw.windowList.push({
+      url: ORIGIN + "/",
+      focus: async () => {
+        focused = true;
+      },
+      navigate: (url) => sw.navigated.push(url),
+    });
+    await sw.click({ url: "/community/abc" });
+    expect(focused).toBe(true);
+    expect(sw.navigated).toEqual(["/community/abc"]);
+    expect(sw.opened).toEqual([]);
   });
 });

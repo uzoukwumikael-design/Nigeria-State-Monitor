@@ -1,3 +1,4 @@
+import type { CommunityModerationItem, CommunityProblemItem } from "@/lib/community/types";
 import type { ClusterQueueItem, ClusterScanResult } from "@/lib/clustering/types";
 import type { PublishableCandidate } from "@/lib/publication/types";
 import type { ReviewCandidate, ReviewCandidateStatus } from "@/lib/review/types";
@@ -242,3 +243,32 @@ export type { ReviewCandidate, ReviewCandidateStatus } from "@/lib/review/types"
 export type { ClusterQueueItem, ClusterScanResult } from "@/lib/clustering/types";
 export type { PublishableCandidate } from "@/lib/publication/types";
 export type { VerificationEventSummary } from "@/lib/verification/types";
+
+export async function listCommunityQueue(): Promise<CommunityModerationItem[]> {
+  const data = await request<{ items: CommunityModerationItem[] }>("/api/review/community");
+  return data.items;
+}
+
+export function decideCommunityItem(input: {
+  targetType: "report" | "comment" | "photo";
+  id: string;
+  action: "restore" | "remove";
+  notes?: string;
+}): Promise<{ status: string }> {
+  return request<{ status: string }>("/api/review/community/decision", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function listCommunityProblems(): Promise<CommunityProblemItem[]> {
+  const data = await request<{ items: CommunityProblemItem[] }>("/api/review/community/problems");
+  return data.items;
+}
+
+export function handleCommunityProblem(input: { id: string; note?: string }): Promise<{ handled: true }> {
+  return request<{ handled: true }>("/api/review/community/problems/decision", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}

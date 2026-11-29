@@ -59,3 +59,8 @@ export function canonicalLgaName(
   if (!normalized) return null;
   return byStateAndName.get(`${stateId}|${normalized}`)?.name ?? null;
 }
+
+/** The gazetteer entry (with its centre point) for a state's local government, or null. */
+export function findLga(stateId: string, name: string): LgaGazetteerEntry | null {
+  return byStateAndName.get(`${stateId}|${normalizeLgaName(name)}`) ?? null;
+}
