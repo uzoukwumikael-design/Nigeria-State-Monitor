@@ -18,6 +18,7 @@ import { DemoBanner } from "@/components/dashboard/demo-banner";
 import { EventDialog } from "@/components/dashboard/event-dialog";
 import { IntelligenceWire } from "@/components/dashboard/intelligence-wire";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
+import { LiveEmptyNotice } from "@/components/dashboard/live-empty-notice";
 import { MethodologyDialog } from "@/components/dashboard/methodology-dialog";
 import { RegionalDialog } from "@/components/dashboard/regional-dialog";
 import { SearchDialog } from "@/components/dashboard/search-dialog";
@@ -315,6 +316,7 @@ export function Dashboard({
           generatedAt={snapshot.generatedAt}
           mode={snapshot.mode}
         />
+        <LiveEmptyNotice mode={snapshot.mode} eventCount={snapshot.events.length} />
         <KpiStrip
           summary={summary}
           previousReported={previousReported}

@@ -47,3 +47,24 @@ describe("evaluateGoLiveEnv", () => {
     expect(evaluateGoLiveEnv(GOOD).ready).toBe(true);
   });
 });
+
+describe("live mode setting", () => {
+  it("treats the same values as live mode in the check and in the running site", async () => {
+    const { parseDataMode } = await import("@/lib/data/mode");
+    for (const value of ["production", "Production", " production ", "PRODUCTION\n"]) {
+      expect(parseDataMode(value), value).toBe("production");
+      expect(evaluateGoLiveEnv({ ...GOOD, NSM_MODE: value }).checks.find((c) => c.id === "mode")?.status, value).toBe("ok");
+    }
+    for (const value of ["prod", "live", "demo", "", undefined, "production-mode"]) {
+      expect(parseDataMode(value), String(value)).toBe("demo");
+      expect(evaluateGoLiveEnv({ ...GOOD, NSM_MODE: value }).checks.find((c) => c.id === "mode")?.status, String(value)).toBe("fail");
+    }
+  });
+
+  it("names a wrong value so it can be fixed, and says it means demo data", () => {
+    const check = evaluateGoLiveEnv({ ...GOOD, NSM_MODE: "prod" }).checks.find((c) => c.id === "mode");
+    expect(check?.detail).toContain('"prod"');
+    expect(check?.detail).toContain("demo");
+    expect(check?.detail).toContain("exactly: production");
+  });
+});

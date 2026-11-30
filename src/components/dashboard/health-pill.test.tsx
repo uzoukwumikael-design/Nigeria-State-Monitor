@@ -118,3 +118,22 @@ describe("health pill", () => {
     expect(screen.queryByText("Data connected")).not.toBeInTheDocument();
   });
 });
+
+describe("HealthPill before the first check answers", () => {
+  it("never says demo while it is still loading, so a live site does not flash 'Demo'", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => undefined)));
+    render(<HealthPill liteMode={false} />, { wrapper });
+    const button = screen.getByRole("button", { name: /data status: checking data/i });
+    expect(button).toHaveTextContent("Checking data…");
+    expect(button).not.toHaveTextContent(/demo/i);
+  });
+
+  it("says live data is connected, with no demo wording, once a live site answers", async () => {
+    stubHealth(
+      healthResponse({ status: "healthy", mode: "production", database: "connected", sources: { total: 8, live: 8, demo: 0, healthy: 8 } }),
+    );
+    render(<HealthPill liteMode={false} />, { wrapper });
+    const button = await screen.findByRole("button", { name: /data status: data connected/i });
+    expect(button).not.toHaveTextContent(/demo/i);
+  });
+});

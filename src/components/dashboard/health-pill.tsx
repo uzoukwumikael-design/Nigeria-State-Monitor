@@ -50,16 +50,21 @@ export function HealthPill({ liteMode }: { liteMode: boolean }) {
     retry: 1,
   });
 
-  const status = isError ? "unavailable" : (data?.status ?? "demo");
+  // Until the first check answers we do not know which kind of site this is, so say so. Never assume demo:
+  // a live site must not flash "Demo" while it loads.
+  const isLoading = !isError && !data;
+  const status = isError ? "unavailable" : (data?.status ?? "loading");
   const isDemo = status === "demo";
   const isHealthy = status === "healthy";
   const label = isError
     ? "Status unavailable"
-    : isDemo
-      ? "Demo · static"
-      : isHealthy
-        ? "Data connected"
-        : "Degraded";
+    : isLoading
+      ? "Checking data…"
+      : isDemo
+        ? "Demo · static"
+        : isHealthy
+          ? "Data connected"
+          : "Degraded";
 
   return (
     <Popover>
@@ -70,7 +75,9 @@ export function HealthPill({ liteMode }: { liteMode: boolean }) {
             "inline-flex h-7 items-center gap-1.5 rounded border px-2 font-mono text-[9px] uppercase tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:outline-info",
             isError
               ? "border-critical/35 bg-critical/10 text-critical"
-              : isDemo || !isHealthy
+              : isLoading
+                ? "border-line bg-panel-2 text-faint"
+                : isDemo || !isHealthy
                 ? "border-warning/35 bg-warning/10 text-warning hover:bg-warning/15"
                 : "border-positive/35 bg-positive/10 text-positive",
           )}
@@ -81,15 +88,17 @@ export function HealthPill({ liteMode }: { liteMode: boolean }) {
               "size-1.5 rounded-full",
               isError
                 ? "bg-critical"
-                : isHealthy
-                  ? "bg-positive"
-                  : "bg-warning",
+                : isLoading
+                  ? "bg-faint"
+                  : isHealthy
+                    ? "bg-positive"
+                    : "bg-warning",
             )}
             aria-hidden
           />
           <span className="hidden sm:inline">{label}</span>
           <span className="sm:hidden">
-            {isDemo ? "DEMO" : isError ? "ERR" : isHealthy ? "LIVE" : "DEG"}
+            {isLoading ? "…" : isDemo ? "DEMO" : isError ? "ERR" : isHealthy ? "LIVE" : "DEG"}
           </span>
         </button>
       </PopoverTrigger>

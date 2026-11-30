@@ -27,6 +27,26 @@ interface SnapshotRow {
   limitations: unknown;
 }
 
+/** What a live site shows before its first report is published: no events, and plain wording about why. */
+function emptyProductionSnapshot(): SnapshotRow {
+  const now = new Date().toISOString();
+  return {
+    mode: "production",
+    version: "production-empty",
+    reference_time: now,
+    generated_at: now,
+    coverage_from: null,
+    coverage_to: null,
+    coverage_basis: "live_ingestion",
+    coverage_label: "No reports published yet",
+    disclaimer: null,
+    limitations: [
+      "No reports have been published yet. The collector is still gathering and sorting source reports.",
+      "Coverage begins when ingestion began and is not a complete record of incidents.",
+    ],
+  };
+}
+
 interface MixGuardRow {
   demo_events: number;
   demo_sources: number;
@@ -205,11 +225,11 @@ export class PostgresRepository implements DataRepository {
        limit 1`,
       [this.mode],
     );
-    const snapshot = snapshotResult.rows[0];
+    // A live site has no snapshot until its first report is published. That is a normal first day, not a
+    // failure: show an honest, empty live dashboard (never demo data) until publication creates a snapshot.
+    const snapshot = snapshotResult.rows[0] ?? (this.mode === "production" ? emptyProductionSnapshot() : undefined);
     if (!snapshot) {
-      throw new Error(
-        `No active ${this.mode} dataset snapshot. Run the registry and demo seed commands, or publish a production snapshot.`,
-      );
+      throw new Error(`No active ${this.mode} dataset snapshot. Run the registry and demo seed commands.`);
     }
     if (snapshot.mode !== this.mode) {
       throw new Error("Active dataset snapshot mode does not match the repository mode.");

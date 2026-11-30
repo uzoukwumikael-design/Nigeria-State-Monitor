@@ -89,7 +89,10 @@ describe.sequential("Postgres/PostGIS data foundation", () => {
 
   it("refuses production mode when demo rows are present", async () => {
     const bare = new PostgresRepository(driver, "production");
-    await expect(bare.getSnapshot()).rejects.toThrow(/No active production dataset snapshot/);
+    // Demo rows plus no production snapshot: production mode still refuses, and never falls back to demo.
+    await expect(bare.getSnapshot()).rejects.toThrow(/Production repository refuses a database containing demo records/);
+    // The demo repository never gets an empty fallback: it needs its demo snapshot.
+    await expect(new PostgresRepository(driver, "demo").getSnapshot()).resolves.toMatchObject({ mode: "demo" });
 
     await driver.query(
       `insert into dataset_snapshots (
@@ -145,4 +148,31 @@ describe.sequential("Postgres/PostGIS data foundation", () => {
     );
     expect(remaining.rows[0]?.count).toBe(0);
   }, 60_000);
+});
+
+describe("a brand-new live database (registry only, nothing published yet)", () => {
+  it("shows an honest empty dashboard instead of failing, and never serves demo data", async () => {
+    const fresh = await PgliteDriver.create();
+    try {
+      await applyMigrations(fresh, loadMigrationBundles());
+      await fresh.transaction(async (tx) => {
+        await seedRegistry(tx);
+      });
+      const live = new PostgresRepository(fresh, "production");
+      const snapshot = await live.getSnapshot();
+      expect(snapshot).toMatchObject({
+        mode: "production",
+        datasetVersion: "production-empty",
+        events: [],
+        coverage: { basis: "live_ingestion", from: null, to: null, label: "No reports published yet" },
+      });
+      expect(snapshot.states).toHaveLength(37);
+      expect(snapshot.sources.every((source) => !source.isDemo)).toBe(true);
+      expect(snapshot.limitations.join(" ")).toContain("No reports have been published yet");
+      // No demo repository on this database: it has no demo snapshot and must not invent one.
+      await expect(new PostgresRepository(fresh, "demo").getSnapshot()).rejects.toThrow(/No active demo dataset snapshot/);
+    } finally {
+      await fresh.close();
+    }
+  }, 120_000);
 });

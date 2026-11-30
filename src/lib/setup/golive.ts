@@ -1,3 +1,4 @@
+import { parseDataMode } from "@/lib/data/mode";
 export type CheckStatus = "ok" | "fail" | "warn" | "info";
 
 export interface GoLiveCheck {
@@ -16,8 +17,10 @@ export function evaluateGoLiveEnv(env: Env): { checks: GoLiveCheck[]; ready: boo
   const checks: GoLiveCheck[] = [];
   const add = (id: string, status: CheckStatus, label: string, detail: string) => checks.push({ id, status, label, detail });
 
-  if (env.NSM_MODE?.trim() === "production") add("mode", "ok", "Live mode", "NSM_MODE=production");
-  else add("mode", "fail", "Live mode", "Set NSM_MODE=production. Without it the site shows the fictional demo data.");
+  if (parseDataMode(env.NSM_MODE) === "production") add("mode", "ok", "Live mode", "NSM_MODE=production");
+  else if (has(env.NSM_MODE)) {
+    add("mode", "fail", "Live mode", `NSM_MODE is "${env.NSM_MODE.trim().slice(0, 30)}", which the site treats as demo mode and shows the fictional demo data. Change it to exactly: production`);
+  } else add("mode", "fail", "Live mode", "Set NSM_MODE=production. Without it the site shows the fictional demo data.");
 
   if (env.NSM_REPOSITORY?.trim().toLowerCase() === "postgres") add("repository", "ok", "Database storage", "NSM_REPOSITORY=postgres");
   else add("repository", "fail", "Database storage", "Set NSM_REPOSITORY=postgres. Live mode cannot run from memory.");
