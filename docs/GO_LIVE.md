@@ -26,7 +26,7 @@ Project → Settings → Environment Variables. Add these for **Production**, th
 
 **Making `CRON_SECRET`:** use your password manager's generator (32 or more characters, letters and numbers). With a terminal you can run `npm run secrets:generate` instead. Keep it private: anyone with it can trigger your scheduled jobs.
 
-You do **not** need `REVIEWER_CREDENTIALS` or `REVIEWER_SESSION_SECRET`: publishing is automatic.
+The news side publishes automatically and needs no reviewer. The **community forum does need moderators** (`REVIEWER_CREDENTIALS` and `REVIEWER_SESSION_SECRET`) and a few more settings before you invite the public: follow `docs/LAUNCH_CHECKLIST.md` after this guide.
 
 ## 3. Set up the database (one request)
 
@@ -58,6 +58,24 @@ In cron-job.org create a second job: `https://YOUR-SITE/api/cron/ingest`, every 
 - `https://YOUR-SITE/api/system/health` shows the data is live.
 - The **Sources** tab lists every source and its health after the first runs. Some feeds may fail at first: they are skipped, retried, and paused if they keep failing.
 - Events appear on the map after the first run or two.
+
+## 7. Make sure no demo data is used
+
+With `NSM_MODE=production` and `NSM_REPOSITORY=postgres` the site cannot show demo data: it refuses to use the built-in demo snapshot, and it refuses a database that contains demo records. These three checks prove it on the live site:
+
+1. `https://YOUR-SITE/api/system/health` says `"mode": "production"`, `"repository": "postgres"` and `"sources": { ... "demo": 0 ... }`.
+2. The top bar status says **Data connected** or **Degraded** (never **Demo · static**), and there is no striped "DEMO DATA" bar across the top.
+3. The `?dry=1` setup answer shows **Live mode** as ok. If it says the site treats your `NSM_MODE` as demo, the value is misspelled: it must be exactly `production`.
+
+Never run `npm run db:seed:demo` against your live database. Setup does not, and the live site will refuse to load if demo records are ever put there.
+
+### What you will see on the first day
+
+After setup and before the first collector run has published a report, the site is live but empty. The top shows a blue "LIVE · NO REPORTS PUBLISHED YET" strip, the numbers are zero, and the coverage note says "No reports published yet". That is normal. Reports start to appear after the first one or two collector runs (every 15 minutes). If nothing appears after about an hour, open the **Sources** tab and `https://YOUR-SITE/api/system/health` to see which part is not connected.
+
+## 8. The community forum and legal pages
+
+The forum, the legal pages and the moderator console are covered in `docs/LAUNCH_CHECKLIST.md`. Do not invite the public before you have worked through it.
 
 ## If something goes wrong
 
