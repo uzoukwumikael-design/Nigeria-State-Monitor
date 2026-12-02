@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import { getPostgresDriver } from "@/lib/data/postgres/client";
 import { PostgresIngestionStore } from "@/lib/data/postgres/ingestion";
 import { executeAutopilot } from "@/lib/autopilot/execute";
@@ -102,6 +102,40 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  // ?background=1: answer at once and finish the work after the reply. Some schedulers (the free cron-job.org
+  // plan gives up after 30 seconds) cannot wait for a run, which normally takes 35 to 55 seconds.
+  if (request.nextUrl.searchParams.get("background") === "1") {
+    return acceptAndRunInBackground(request, id, databaseUrl);
+  }
+  return collect(request, id, databaseUrl);
+}
+
+function acceptAndRunInBackground(request: NextRequest, id: string, databaseUrl: string): Promise<NextResponse> | NextResponse {
+  const work = async (): Promise<void> => {
+    try {
+      const response = await collect(request, id, databaseUrl);
+      console.info("cron_ingest_background_done", { requestId: id, httpStatus: response.status });
+    } catch (error) {
+      console.error("cron_ingest_background_error", id, error);
+    }
+  };
+  try {
+    after(work);
+  } catch {
+    // Not inside a live request (for example in a test): do the work before replying, so nothing is lost.
+    return collect(request, id, databaseUrl);
+  }
+  return envelope(
+    {
+      status: "accepted",
+      message: "The collector run was accepted and is finishing in the background. Results appear in the Vercel logs and on the Sources tab.",
+      requestId: id,
+    },
+    202,
+  );
+}
+
+async function collect(request: NextRequest, id: string, databaseUrl: string): Promise<NextResponse> {
   // A comma list or "all"; ?source= lets one scheduler entry per publisher spread the load.
   const selection =
     request.nextUrl.searchParams.get("source")?.trim() ||

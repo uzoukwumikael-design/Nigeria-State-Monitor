@@ -51,7 +51,9 @@ Each article is one paid model call; `AUTOPUBLISH_AI_PER_RUN` (default 10) caps 
 
 ## 5. Schedule the collector
 
-In cron-job.org create a second job: `https://YOUR-SITE/api/cron/ingest`, every **15 minutes**, with the same `Authorization: Bearer YOUR_CRON_SECRET` header. Each run reads the sources, sorts and publishes (see AUTOPUBLISHING.md).
+In cron-job.org create a second job: `https://YOUR-SITE/api/cron/ingest?background=1`, every **15 minutes**, with the same `Authorization: Bearer YOUR_CRON_SECRET` header. Each run reads the sources, sorts and publishes (see AUTOPUBLISHING.md).
+
+Keep `?background=1` on the end. A run takes 35 to 55 seconds, and the free cron-job.org plan gives up after 30 seconds and reports "Failed (timeout)". With `?background=1` the site answers straight away (`202 accepted`) and finishes the run in the background, so the job shows green. The results then appear in the Vercel **Logs** and on the **Sources** tab instead of in cron-job.org. Without it the collector still works, but cron-job.org marks every run as failed.
 
 ## 6. Check it worked
 
