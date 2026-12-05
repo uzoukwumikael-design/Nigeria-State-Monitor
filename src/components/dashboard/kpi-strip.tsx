@@ -117,15 +117,15 @@ export function KpiStrip({
   return (
     <section
       aria-label={`Key indicators for ${scopeLabel}`}
-      className="shrink-0 border-b border-line bg-canvas px-2 py-2 sm:px-3"
+      className="shrink-0 border-b border-line bg-canvas px-2 py-2 sm:px-3 [@media(max-height:800px)]:py-1.5"
     >
-      <div className="nsm-scroll -mx-0.5 flex gap-1.5 overflow-x-auto px-0.5 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-5">
+      <div className="nsm-scroll -mx-0.5 flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-0.5 pb-0.5 md:mx-0 md:grid md:grid-cols-5 md:snap-none md:overflow-visible md:px-0 md:pb-0">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
             <div
               key={card.key}
-              className="hairline-top min-w-[148px] flex-1 rounded-md border border-line/80 bg-panel/70 px-2.5 py-2 sm:min-w-0"
+              className="hairline-top min-w-[148px] flex-1 snap-start rounded-md border border-line/80 bg-panel/70 px-2.5 py-2 md:min-w-0 [@media(max-height:800px)]:py-1.5"
             >
               <div className="flex items-center gap-1.5">
                 <Icon className="size-3 text-faint" aria-hidden />
@@ -138,10 +138,10 @@ export function KpiStrip({
                   </span>
                 </InfoTooltip>
               </div>
-              <p className="tabular mt-1 font-mono text-[20px] font-medium leading-none tracking-tight text-ink">
+              <p className="tabular mt-1 font-mono text-[20px] font-medium leading-none tracking-tight text-ink [@media(max-height:800px)]:text-[17px]">
                 {card.value}
               </p>
-              <p className="mt-1.5 truncate text-[9.5px] leading-none text-muted">
+              <p className="mt-1.5 truncate text-[9.5px] leading-none text-muted [@media(max-height:800px)]:mt-1">
                 {card.sub}
               </p>
             </div>

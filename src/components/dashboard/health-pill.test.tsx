@@ -87,7 +87,7 @@ describe("health pill", () => {
         /Demo snapshot served from the active repository/,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("not connected to dashboard")).toBeInTheDocument();
+    expect(screen.getByText("not used (fictional snapshot)")).toBeInTheDocument();
     expect(screen.getByText(/8 sources · 8 demo · 0 live/)).toBeInTheDocument();
     expect(
       screen.getByText(/DEMO DATA — NOT A REAL INCIDENT/),
@@ -111,11 +111,42 @@ describe("health pill", () => {
     });
     await user.click(trigger);
 
-    expect(
-      await screen.findByText(/Production snapshot\. No scheduled ingestion/),
-    ).toBeInTheDocument();
+    // Live site, collector has not run yet: honest about that, and no demo wording anywhere.
+    expect(await screen.findByText(/The collector has not completed a run yet/)).toBeInTheDocument();
+    expect(screen.getByText("waiting for its first run")).toBeInTheDocument();
     expect(screen.getByText("connected")).toBeInTheDocument();
     expect(screen.queryByText("Data connected")).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/DEMO DATA|NOT A REAL INCIDENT/);
+  });
+
+  it("describes a healthy live site without any demo warning, even when the server sends none", async () => {
+    const user = userEvent.setup();
+    const payload = healthResponse({
+      status: "healthy",
+      mode: "production",
+      database: "connected",
+      ingestion: "connected",
+      sources: { total: 23, live: 23, demo: 0, healthy: 23 },
+    });
+    payload.data.disclaimer = null as unknown as string;
+    payload.data.coverage.label = "Public news reports since collection began";
+    stubHealth(payload);
+    render(<HealthPill liteMode />, { wrapper });
+    await user.click(await screen.findByRole("button", { name: /Data status: Data connected/i }));
+    expect(await screen.findByText(/Live data from the production database/)).toBeInTheDocument();
+    expect(screen.getByText("running (synced in the last 90 minutes)")).toBeInTheDocument();
+    expect(screen.getByText(/23 sources · 0 demo · 23 live/)).toBeInTheDocument();
+    expect(screen.getByText(/Coverage: Public news reports since collection began/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/DEMO DATA|NOT A REAL INCIDENT|fictional/i);
+  });
+
+  it("says plainly when the collector has fallen behind", async () => {
+    const user = userEvent.setup();
+    stubHealth(healthResponse({ status: "degraded", mode: "production", database: "connected", ingestion: "stale" }));
+    render(<HealthPill liteMode />, { wrapper });
+    await user.click(await screen.findByRole("button", { name: /Data status: Degraded/i }));
+    expect(await screen.findByText(/the collector is behind/i)).toBeInTheDocument();
+    expect(screen.getByText(/behind: last sync was over 90 minutes ago/)).toBeInTheDocument();
   });
 });
 

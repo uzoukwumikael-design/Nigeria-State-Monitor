@@ -122,7 +122,7 @@ export function CommunityPage() {
           <div className="flex flex-wrap items-center gap-2">
             <AccountMenu />
             <NoticeBell />
-            <Button variant="primary" onClick={() => setFormOpen(true)} disabled={unavailable}>
+            <Button variant="primary" className="h-10 sm:h-8" onClick={() => setFormOpen(true)} disabled={unavailable}>
               <Plus aria-hidden /> New report
             </Button>
           </div>
@@ -138,22 +138,22 @@ export function CommunityPage() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search reports"
             aria-label="Search community reports"
-            className="pl-7"
+            className="h-10 pl-7 sm:h-8"
           />
         </div>
-        <NativeSelect aria-label="Filter by state" value={filters.state} onChange={(event) => update({ state: event.target.value })}>
+        <NativeSelect aria-label="Filter by state" className="h-10 sm:h-8" value={filters.state} onChange={(event) => update({ state: event.target.value })}>
           <option value="">All states</option>
           {STATES.map((state) => (
             <option key={state.id} value={state.id}>{state.name}</option>
           ))}
         </NativeSelect>
-        <NativeSelect aria-label="Filter by topic" value={filters.category} onChange={(event) => update({ category: event.target.value })}>
+        <NativeSelect aria-label="Filter by topic" className="h-10 sm:h-8" value={filters.category} onChange={(event) => update({ category: event.target.value })}>
           <option value="">All topics</option>
           {COMMUNITY_CATEGORIES.map((value) => (
             <option key={value} value={value}>{COMMUNITY_CATEGORY_LABELS[value]}</option>
           ))}
         </NativeSelect>
-        <NativeSelect aria-label="Sort reports" value={filters.sort} onChange={(event) => update({ sort: event.target.value as CommunitySort })}>
+        <NativeSelect aria-label="Sort reports" className="h-10 sm:h-8" value={filters.sort} onChange={(event) => update({ sort: event.target.value as CommunitySort })}>
           {COMMUNITY_SORTS.map((value) => (
             <option key={value} value={value}>{SORT_LABELS[value]}</option>
           ))}

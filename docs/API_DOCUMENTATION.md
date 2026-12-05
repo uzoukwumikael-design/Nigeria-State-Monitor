@@ -298,9 +298,16 @@ Registry entries. Demo mode returns fictional sources with `"isDemo": true` and 
 }
 ```
 
-With `NSM_REPOSITORY=postgres`, `repository` is `postgres` and `database` is `connected` after the active snapshot loads, including when `DATABASE_URL` is a Supabase transaction-pooler string. Health must never claim ingestion is live when it is not; production remains `degraded` until ingestion, AI and realtime are actually connected.
+With `NSM_REPOSITORY=postgres`, `repository` is `postgres` and `database` is `connected` after the active snapshot loads, including when `DATABASE_URL` is a Supabase transaction-pooler string.
 
-`ingestion: "not_connected"` remains correct even though the CLIs can capture a feed and record reviewer decisions: no scheduled ingestion feeds the serving path, and no captured or accepted article is published as an event. Do not change this field to a live value until that pipeline exists.
+Health only claims what it can show. In live mode:
+
+- `ingestion` is `connected` when a live source synced successfully within the last 90 minutes, `stale` when its newest sync is older than that (or implausibly in the future), and `not_connected` when no source has synced yet.
+- `aiEnrichment` is `connected` only when `AI_PROVIDER` names a provider (anything other than empty or `disabled`), otherwise `not_connected`.
+- `realtime` is always `not_connected`: there is no realtime channel, and that never makes the site look unhealthy.
+- `status` is `healthy` only when the database is connected, `ingestion` is `connected` and at least one source is healthy. Otherwise it is `degraded`. Demo mode always reports `demo`, with every other field `not_connected`.
+
+The dashboard's status pill and popover use these fields. The demo warning appears only for demo data.
 
 The health endpoint does not expose hostnames, usernames, database names or connection mode. Use `npm run db:doctor` for server-side connection diagnostics.
 

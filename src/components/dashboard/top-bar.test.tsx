@@ -127,3 +127,47 @@ describe("top navigation", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("small-screen menu", () => {
+  it("holds the items that have no room in the header on a phone: data notes, lite mode and the legal pages", async () => {
+    const user = userEvent.setup({ delay: null });
+    reset();
+    renderBar();
+    await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    const menu = await screen.findByRole("navigation", { name: "Sections" });
+    for (const label of ["Overview", "Security", "Economy", "Community", "Sources"]) {
+      const entry = within(menu).queryByRole("button", { name: label }) ?? within(menu).queryByRole("link", { name: label });
+      expect(entry, label).not.toBeNull();
+    }
+    expect(await screen.findByRole("switch", { name: /lite mode \(menu\)/i })).toBeInTheDocument();
+    for (const [label, href] of [
+      ["Terms of use", "/terms"],
+      ["Privacy", "/privacy"],
+      ["Community rules", "/community-rules"],
+      ["Report a problem", "/report-a-problem"],
+    ] as const) {
+      expect(screen.getAllByRole("link", { name: label }).some((link) => link.getAttribute("href") === href)).toBe(true);
+    }
+  });
+
+  it("opens the data notes from the menu", async () => {
+    const user = userEvent.setup({ delay: null });
+    reset();
+    renderBar();
+    await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    const notes = (await screen.findAllByRole("button", { name: "Data notes" })).at(-1)!;
+    await user.click(notes);
+    expect(useDashboardStore.getState().methodologyOpen).toBe(true);
+  });
+
+  it("names the product in full on every width, short on none: NSM is never the only name", () => {
+    reset();
+    renderBar();
+    // Two spellings exist in the page for different widths; both are the full name.
+    expect(document.body.textContent).toContain("NIGERIA");
+    expect(document.body.textContent).toContain("STATE MONITOR");
+    expect(document.body.textContent).toContain("NIGERIA STATE MONITOR");
+    expect(document.body.textContent).not.toMatch(/\bNSM\b/);
+  });
+});
+

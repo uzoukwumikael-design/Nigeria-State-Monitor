@@ -313,7 +313,11 @@ export function AnalyticsStrip({
   variant?: "desktop" | "mobile";
 }) {
   const L = useDatasetLabels();
-  const [collapsed, setCollapsed] = useState(false);
+  // On a short screen (small laptops) the strip starts folded away so the map and lists get the room.
+  // This component only mounts in the browser, after the screen size is known, so there is no server mismatch.
+  const [collapsed, setCollapsed] = useState(
+    () => variant === "desktop" && typeof window !== "undefined" && window.innerHeight < 800,
+  );
   const setMethodologyOpen = useDashboardStore(
     (state) => state.setMethodologyOpen,
   );
@@ -398,7 +402,7 @@ export function AnalyticsStrip({
   return (
     <section
       aria-label="National analytics"
-      className="hidden shrink-0 flex-col border-t border-line bg-panel/15 lg:flex"
+      className="hidden shrink-0 flex-col border-t border-line bg-panel/15 xl:flex"
     >
       {header}
       {collapsed ? null : (

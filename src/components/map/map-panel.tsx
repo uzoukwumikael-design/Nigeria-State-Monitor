@@ -405,7 +405,7 @@ export function MapPanel({
 
         {tooltip}
 
-        <div className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[280px] rounded border border-line/80 bg-canvas/85 px-2 py-1.5 backdrop-blur-sm">
+        <div className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[min(280px,calc(100%-3.75rem))] rounded border border-line/80 bg-canvas/85 px-2 py-1.5 backdrop-blur-sm">
           <div className="flex items-center gap-1.5">
             <span className="font-mono text-[7.5px] uppercase tracking-[0.1em] text-faint">
               Reported volume

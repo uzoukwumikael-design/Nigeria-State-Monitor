@@ -233,7 +233,7 @@ Implemented:
 Not implemented:
 
 - Scheduler, HTTP ingestion endpoint, per-source lock, retry/backoff, dead-letter queue, token budget, per-provider rate limit and alerting.
-- Health endpoint integration for ingestion: `/api/system/health` reports `ingestion: "not_connected"` because no scheduled ingestion feeds the serving path.
+- Health endpoint integration for ingestion: `/api/system/health` now reports `ingestion` from real evidence (a source synced within 90 minutes) and `aiEnrichment` from whether `AI_PROVIDER` is configured.
 
 ## 5. Evaluation (not implemented)
 

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { getDataRuntime, getSnapshot } from "@/lib/data";
 import { enforceRateLimit, jsonError, jsonOk, newRequestId } from "@/lib/api/response";
+import { aiConfigured, deriveHealth } from "@/lib/intelligence/health";
 import { summariseSourceHealth } from "@/lib/intelligence/source-health";
 
 export const dynamic = "force-dynamic";
@@ -13,17 +14,23 @@ export async function GET(request: NextRequest) {
   }
   try {
     const [snapshot, runtime] = await Promise.all([getSnapshot(), getDataRuntime()]);
-    const demo = snapshot.mode === "demo";
     const sourceHealth = summariseSourceHealth(snapshot.sources);
+    const derived = deriveHealth({
+      mode: snapshot.mode,
+      database: runtime.database,
+      sources: sourceHealth,
+      lastSuccessfulSync: sourceHealth.lastSuccessfulSync,
+      aiConfigured: aiConfigured(),
+    });
     return jsonOk(
       {
-        status: demo ? "demo" : "degraded",
+        status: derived.status,
         mode: snapshot.mode,
         repository: runtime.repository,
         database: runtime.database,
-        ingestion: "not_connected",
-        aiEnrichment: "not_connected",
-        realtime: "not_connected",
+        ingestion: derived.ingestion,
+        aiEnrichment: derived.aiEnrichment,
+        realtime: derived.realtime,
         lastSuccessfulSync: sourceHealth.lastSuccessfulSync,
         datasetVersion: snapshot.datasetVersion,
         datasetGeneratedAt: snapshot.generatedAt,
@@ -50,7 +57,7 @@ export async function GET(request: NextRequest) {
         note:
           snapshot.mode === "demo"
             ? "This endpoint reports the active demo dataset. Capture is CLI-only and not connected to this dashboard; AI enrichment and realtime are not connected."
-            : "This endpoint reports the active production dataset. Scheduled ingestion, AI enrichment and realtime are not connected; status remains degraded.",
+            : "This endpoint reports the active production dataset. Ingestion counts as connected only when a source has synced within the last 90 minutes; AI only when a provider is configured; there is no realtime channel. Status is healthy only when the database is connected, ingestion is connected and at least one source is healthy.",
       },
       { requestId, rate, cache: "no-store" },
     );

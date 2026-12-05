@@ -58,7 +58,7 @@ export function VoteButtons({
     <div
       className={cn(
         "flex items-center gap-0.5",
-        orientation === "vertical" ? "w-9 flex-col" : "flex-row",
+        orientation === "vertical" ? "w-10 flex-col sm:w-9" : "flex-row",
       )}
       data-testid={`votes-${target}-${id}`}
     >
@@ -69,7 +69,7 @@ export function VoteButtons({
         aria-label={`Upvote this ${noun}`}
         disabled={busy}
         className={cn(
-          "grid size-7 place-items-center rounded border border-transparent text-muted transition-colors hover:bg-panel-2 hover:text-positive focus-visible:outline-2 focus-visible:outline-info disabled:opacity-60",
+          "grid size-9 place-items-center rounded border border-transparent text-muted transition-colors hover:bg-panel-2 hover:text-positive sm:size-7 focus-visible:outline-2 focus-visible:outline-info disabled:opacity-60",
           state.myVote === 1 && "border-positive/40 bg-positive/10 text-positive",
         )}
       >
@@ -94,7 +94,7 @@ export function VoteButtons({
         aria-label={`Downvote this ${noun}`}
         disabled={busy}
         className={cn(
-          "grid size-7 place-items-center rounded border border-transparent text-muted transition-colors hover:bg-panel-2 hover:text-critical focus-visible:outline-2 focus-visible:outline-info disabled:opacity-60",
+          "grid size-9 place-items-center rounded border border-transparent text-muted transition-colors hover:bg-panel-2 hover:text-critical sm:size-7 focus-visible:outline-2 focus-visible:outline-info disabled:opacity-60",
           state.myVote === -1 && "border-critical/40 bg-critical/10 text-critical",
         )}
       >

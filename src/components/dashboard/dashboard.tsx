@@ -82,6 +82,9 @@ const MOBILE_TABS: Array<{
   { id: "analytics", label: "Stats", icon: BarChart3 },
 ];
 
+/** The side-panel tabs on tablets: the same views as the phone tabs, without "map" (the map is always visible). */
+const PANE_TABS = MOBILE_TABS.filter((tab) => tab.id !== "map");
+
 const WINDOW_LABEL: Record<TimeWindow, string> = {
   "24h": "Last 24 hours",
   "7d": "Last 7 days",
@@ -125,7 +128,7 @@ export function Dashboard({
   const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
-    const query = window.matchMedia("(min-width: 1024px)");
+    const query = window.matchMedia("(min-width: 1280px)");
     const update = () => setIsDesktop(query.matches);
     update();
     query.addEventListener("change", update);
@@ -294,6 +297,8 @@ export function Dashboard({
     ? (eventById.get(selectedEventId) ?? null)
     : null;
   const windowLabel = WINDOW_LABEL[filters.window];
+  // On tablets the map is always on screen, so "map" means "show the first side panel".
+  const paneView = mobileView === "map" ? "wire" : mobileView;
 
   return (
     <DatasetLabelsProvider mode={snapshot.mode}>
@@ -325,17 +330,52 @@ export function Dashboard({
         />
 
         <main id="nsm-main" className="flex min-h-0 flex-1 flex-col">
-          <div
-            className={cn(
-              "min-h-0 flex-1 grid-rows-1 lg:grid-cols-[minmax(286px,318px)_minmax(0,1fr)_minmax(286px,334px)]",
-              mobileView === "analytics" ? "hidden lg:grid" : "grid",
-            )}
-          >
+          {/*
+            Three layouts from one set of panels:
+            - phones (under 768px): one panel at a time, chosen from the bottom tabs;
+            - tablets and small windows (768 to 1279px): the map beside a tabbed side panel;
+            - laptops and larger (1280px and up): wire, map and brief side by side.
+          */}
+          <div className="grid min-h-0 flex-1 grid-rows-1 md:grid-cols-[minmax(0,1fr)_minmax(340px,44%)] md:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[minmax(286px,318px)_minmax(0,1fr)_minmax(286px,334px)] xl:grid-rows-1">
+            <div
+              role="tablist"
+              aria-label="Side panel"
+              className="hidden items-stretch border-b border-l border-line bg-canvas md:col-start-2 md:row-start-1 md:flex xl:hidden"
+            >
+              {PANE_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const active = paneView === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setMobileView(tab.id)}
+                    className={cn(
+                      "relative flex h-9 flex-1 items-center justify-center gap-1.5 border-r border-line/60 text-[10px] font-medium uppercase tracking-[0.08em] transition-colors last:border-r-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-info",
+                      active ? "bg-info/[0.08] text-info" : "text-faint hover:text-muted",
+                    )}
+                  >
+                    <Icon className="size-3.5" aria-hidden />
+                    {tab.label}
+                    {tab.id === "wire" ? (
+                      <span className="rounded-full bg-panel-3 px-1.5 font-mono text-[8px] tabular text-muted">
+                        {filteredEvents.length}
+                      </span>
+                    ) : null}
+                    {active ? <span className="absolute inset-x-3 bottom-0 h-px bg-info" aria-hidden /> : null}
+                  </button>
+                );
+              })}
+            </div>
+
             <div
               className={cn(
-                "min-h-0 min-w-0 flex-col",
+                "min-h-0 min-w-0 flex-col md:col-start-2 md:row-start-2 xl:col-start-1 xl:row-start-1",
                 mobileView === "wire" ? "flex" : "hidden",
-                "lg:flex",
+                paneView === "wire" ? "md:flex" : "md:hidden",
+                "xl:flex",
               )}
             >
               <IntelligenceWire
@@ -350,9 +390,9 @@ export function Dashboard({
 
             <div
               className={cn(
-                "min-h-0 min-w-0 flex-col",
+                "min-h-0 min-w-0 flex-col md:col-start-1 md:row-span-2 md:row-start-1 xl:col-start-2 xl:row-span-1",
                 mobileView === "map" ? "flex" : "hidden",
-                "lg:flex",
+                "md:flex",
               )}
             >
               <MapPanel
@@ -365,9 +405,10 @@ export function Dashboard({
 
             <div
               className={cn(
-                "min-h-0 min-w-0 flex-col",
+                "min-h-0 min-w-0 flex-col md:col-start-2 md:row-start-2 xl:col-start-3 xl:row-start-1",
                 mobileView === "brief" ? "flex" : "hidden",
-                "lg:flex",
+                paneView === "brief" ? "md:flex" : "md:hidden",
+                "xl:flex",
               )}
             >
               <BriefPanel
@@ -379,19 +420,21 @@ export function Dashboard({
                 filters={filters}
               />
             </div>
-          </div>
 
-          {!isDesktop && mobileView === "analytics" ? (
-            <div className="min-h-0 flex-1">
-              <AnalyticsStrip
-                variant="mobile"
-                events={filteredEvents}
-                summary={summary}
-                referenceTime={snapshot.referenceTime}
-                liteMode={liteMode}
-              />
-            </div>
-          ) : null}
+            {!isDesktop && mobileView === "analytics" ? (
+              <div className="flex min-h-0 min-w-0 flex-col md:col-start-2 md:row-start-2">
+                <div className="min-h-0 flex-1">
+                  <AnalyticsStrip
+                    variant="mobile"
+                    events={filteredEvents}
+                    summary={summary}
+                    referenceTime={snapshot.referenceTime}
+                    liteMode={liteMode}
+                  />
+                </div>
+              </div>
+            ) : null}
+          </div>
 
           {isDesktop ? (
             <AnalyticsStrip
@@ -406,7 +449,7 @@ export function Dashboard({
 
         <nav
           aria-label="Dashboard views"
-          className="flex h-11 shrink-0 items-stretch border-t border-line bg-canvas lg:hidden"
+          className="flex h-11 shrink-0 items-stretch border-t border-line bg-canvas md:hidden"
         >
           {MOBILE_TABS.map((tab) => {
             const Icon = tab.icon;
