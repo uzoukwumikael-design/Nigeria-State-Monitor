@@ -236,6 +236,7 @@ State boundaries: **GRID3 Nigeria State Boundaries v2** (2022), distributed by *
 | `docs/INGESTION.md` | Phase 5 RSS capture, review queue, commands and limits |
 | `docs/DATABASE_SCHEMA.md` | Postgres/PostGIS schema and retention |
 | `docs/SUPABASE_SETUP.md` | Hosted Supabase project, pooler, SSL, setup and troubleshooting |
+| `docs/ADMIN_GUIDE.md` | Setting up and running the moderator console (/review) |
 | `docs/LAUNCH_CHECKLIST.md` | Everything to do before a public launch, with the emergency runbook |
 | `docs/COMMUNITY.md` | Community reports forum: posting, votes, comments, moderation, API |
 | `docs/AI_PIPELINE.md` | Ingestion, classification, AI enrichment boundary, clustering and safeguards |

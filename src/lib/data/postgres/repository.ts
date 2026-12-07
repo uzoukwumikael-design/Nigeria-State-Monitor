@@ -27,6 +27,17 @@ interface SnapshotRow {
   limitations: unknown;
 }
 
+/**
+ * The most reports loaded into one dashboard view. The page and its charts are built in the browser from this
+ * list, so an unbounded list gets slower every day. SNAPSHOT_MAX_EVENTS changes it (200 to 20000, default 2000).
+ * When reports are left out, the dashboard says so (see getSnapshot).
+ */
+export function snapshotEventLimit(env: Record<string, string | undefined> = process.env): number {
+  const parsed = Number.parseInt(env.SNAPSHOT_MAX_EVENTS?.trim() ?? "", 10);
+  if (!Number.isFinite(parsed)) return 2000;
+  return Math.min(20000, Math.max(200, parsed));
+}
+
 /** What a live site shows before its first report is published: no events, and plain wording about why. */
 function emptyProductionSnapshot(): SnapshotRow {
   const now = new Date().toISOString();
@@ -206,10 +217,15 @@ function groupByEvent<T extends { event_id: string }>(rows: readonly T[]): Map<s
 export class PostgresRepository implements DataRepository {
   readonly kind = "postgres" as const;
 
+  private readonly maxEvents: number;
+
   constructor(
     private readonly driver: DatabaseDriver,
     readonly mode: DataMode,
-  ) {}
+    options: { maxEvents?: number } = {},
+  ) {
+    this.maxEvents = options.maxEvents ?? snapshotEventLimit();
+  }
 
   runtime(): DataRuntime {
     return { mode: this.mode, repository: this.kind, database: "connected" };
@@ -287,9 +303,13 @@ export class PostgresRepository implements DataRepository {
               uncertainties, analysis, analysis_kind, is_demo
        from events
        where published = true and is_demo = $1
-       order by last_updated_at desc, public_id`,
-      [demo],
+       order by last_updated_at desc, public_id
+       limit $2`,
+      // One extra row tells us whether anything was left out.
+      [demo, this.maxEvents + 1],
     );
+    const truncated = eventResult.rows.length > this.maxEvents;
+    if (truncated) eventResult.rows.length = this.maxEvents;
     if (demo && eventResult.rows.length === 0) {
       throw new Error("Demo repository has no published demo events. Run db:seed-demo.");
     }
@@ -390,6 +410,15 @@ export class PostgresRepository implements DataRepository {
       } satisfies IntelligenceEvent;
     });
 
+    // Everything updated since this moment is included. Older reports exist but are not loaded.
+    const oldestIncluded = truncated ? events[events.length - 1]?.lastUpdatedAt ?? null : null;
+    const limitations = stringArray(snapshot.limitations, "dataset limitations");
+    if (truncated) {
+      limitations.unshift(
+        `Only the ${this.maxEvents} most recently updated reports are loaded into the dashboard. Older reports are stored but not shown here, so counts and charts cover the reports from ${oldestIncluded ?? "the most recent period"} onward.`,
+      );
+    }
+
     return {
       mode: snapshot.mode,
       datasetVersion: snapshot.version,
@@ -399,13 +428,13 @@ export class PostgresRepository implements DataRepository {
       events,
       sources,
       coverage: {
-        from: nullableIso(snapshot.coverage_from, "coverage start"),
+        from: oldestIncluded ?? nullableIso(snapshot.coverage_from, "coverage start"),
         to: nullableIso(snapshot.coverage_to, "coverage end"),
         basis: snapshot.coverage_basis,
         label: snapshot.coverage_label,
       },
       disclaimer: snapshot.disclaimer,
-      limitations: stringArray(snapshot.limitations, "dataset limitations"),
+      limitations,
     };
   }
 

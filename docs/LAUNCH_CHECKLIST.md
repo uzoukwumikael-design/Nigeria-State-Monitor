@@ -73,7 +73,7 @@ the site really does, and every point that needs a lawyer's decision is marked "
 
 The forum publishes posts the moment they are sent. Safety depends on people.
 
-- [ ] Name at least **two moderators**. Each gets their own sign-in under `REVIEWER_CREDENTIALS`.
+- [ ] Name at least **two moderators**. Each gets their own sign-in under `REVIEWER_CREDENTIALS` (see `docs/ADMIN_GUIDE.md`).
 - [ ] Agree who checks `/review → Community` and how often. Suggested: at least morning and evening, every day,
       and straight away when the webhook alert arrives. Takedown requests and "about me" reports go first.
 - [ ] Agree what you do when a report involves real danger (call 112 / police) or a child.
@@ -126,6 +126,44 @@ The forum publishes posts the moment they are sent. Safety depends on people.
 - **Authorities or a lawyer contact you about a post:** do not delete anything yet. Take advice, then use the
   removal steps above (removal keeps a copy for 90 days).
 
+## K. Getting ready for many visitors
+
+Where the code stands: the page and the data endpoints now keep a short-lived shared copy of the data (30 seconds by
+default), so a crowd of visitors costs one database read, not one each. The page loads at most the 2,000 most recently
+updated reports and says so on screen if older ones are left out. A refresh that fails is covered by the last good copy
+for up to five minutes. **None of this has been tested under heavy traffic**, so do the load test below before a big
+announcement. What you do outside the code:
+
+- [ ] **Move Vercel to a paid plan before real launch.** The free Hobby plan is for personal, non-commercial use only,
+      and sub-daily scheduling on Vercel's own cron needs a paid plan. Pro is about US$20 a month at the time of writing:
+      check vercel.com/pricing. Turn on spend alerts or a spend limit under **Settings → Billing**.
+- [ ] **Move Supabase to the Pro plan** (about US$25 a month at the time of writing: check supabase.com/pricing). The free
+      plan has a 500 MB database, **pauses a project after a week with no activity** and has **no backups**. Pro adds
+      daily backups, no pausing, a larger database and more data transfer.
+- [ ] **Put Vercel's functions in the same region as your database.** In Supabase, **Project Settings → General** shows
+      the region. In Vercel, **Settings → Functions → Function Region**, pick the nearest match (for example Frankfurt,
+      Paris or London for a European Supabase). Your first collector run executed in Washington, D.C.; if the database is
+      in Europe every query crosses the Atlantic and pages feel slow.
+- [ ] **Upstash**: the free Redis plan allows about 500,000 commands a month. Each limited request uses a couple, so
+      heavy traffic can pass it. Switch to pay-as-you-go (about US$0.20 per 100,000 commands at the time of writing) and
+      set a monthly budget cap.
+- [ ] **Buy a domain** and add it in Vercel (**Settings → Domains**). Set `NEXT_PUBLIC_SITE_URL` to it, and set up a real
+      mailbox on it for `NEXT_PUBLIC_CONTACT_EMAIL`.
+- [ ] **Uptime alerts**: a free monitor such as UptimeRobot pointed at `https://YOUR-SITE/api/system/health`, with an
+      alert to your phone or email. Also switch on failure notifications for both cron-job.org jobs.
+- [ ] **Load test it** (a free tool such as k6 or loader.io): about 100 then 500 visitors for a minute on the home page
+      and `/api/events`. While it runs, watch Supabase (**Reports → Database**) for CPU and connections and Vercel
+      **Logs** for errors. Repeat after any plan change.
+- [ ] **Watch the database size** in Supabase every week. The collector adds reports every day.
+- [ ] **Set up the admin console** and train the moderators: see `docs/ADMIN_GUIDE.md`.
+
+Settings you may tune later (leave them alone at first):
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `SNAPSHOT_CACHE_SECONDS` | 30 | How long the page's data is reused (0 to 300). Lower means fresher but more database work. |
+| `SNAPSHOT_MAX_EVENTS` | 2000 | The most reports loaded into the dashboard (200 to 20000). Higher means a heavier page. |
+
 ## J. Honest limits to keep in mind
 
 - Posts are not read before they appear; the automatic checks are small and can be wrong.
@@ -136,3 +174,6 @@ The forum publishes posts the moment they are sent. Safety depends on people.
 - The map shows local-government or state centre points, not exact incident locations.
 - The site has been tested with automated tests and a stand-in database, not under heavy traffic. If a post goes
   viral, watch database load in Supabase and ask for help early.
+- The dashboard is built in the browser from a bounded list of the most recent reports, not from the whole archive.
+  Counts and charts cover the reports loaded (the page says when older ones are left out). A full historical view
+  would need the server to do the counting, which is a larger piece of work.

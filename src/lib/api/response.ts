@@ -93,8 +93,9 @@ export function jsonError(
 }
 
 export const CACHE = {
-  states: "public, max-age=300, stale-while-revalidate=600",
-  events: "public, max-age=30, stale-while-revalidate=120",
+  // s-maxage lets the host's shared cache answer repeat requests for everyone, so most visitors never reach the database.
+  states: "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+  events: "public, max-age=15, s-maxage=30, stale-while-revalidate=120",
   health: "no-store",
   search: "no-store",
 };

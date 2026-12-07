@@ -1,3 +1,4 @@
+import { CachedRepository, snapshotCacheMs } from "@/lib/data/cache";
 import { MemoryDemoRepository } from "@/lib/data/demo-repository";
 import { getPostgresDriver } from "@/lib/data/postgres/client";
 import { PostgresRepository } from "@/lib/data/postgres/repository";
@@ -33,7 +34,10 @@ async function buildRepository(): Promise<DataRepository> {
     );
   }
 
-  return new PostgresRepository(getPostgresDriver(connectionString), DATA_MODE);
+  const live = new PostgresRepository(getPostgresDriver(connectionString), DATA_MODE);
+  const ttl = snapshotCacheMs();
+  // Many visitors share one database read; see lib/data/cache.ts.
+  return ttl > 0 ? new CachedRepository(live, ttl) : live;
 }
 
 function repository(): Promise<DataRepository> {
