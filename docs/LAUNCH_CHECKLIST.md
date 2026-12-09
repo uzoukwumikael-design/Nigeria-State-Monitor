@@ -7,6 +7,9 @@ address in `docs/GO_LIVE.md` also reports what is still missing (look for `commu
 
 ## A. Accounts and services you need
 
+The fuller list of outside tasks (domain, email, backups, uptime alerts, legal) is in `docs/EXTERNAL_SETUP.md`; hosting on
+Namecheap is in `docs/NAMECHEAP.md`.
+
 - [ ] **GitHub + Vercel** (already used to host the site).
 - [ ] **Supabase** project with the database (see `docs/SUPABASE_SETUP.md`). Check which backup options your plan
       includes and switch them on: everything, including any photos, lives in this one database.

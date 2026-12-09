@@ -66,6 +66,13 @@ export function evaluateGoLiveEnv(env: Env): { checks: GoLiveCheck[]; ready: boo
   if (has(env.UPSTASH_REDIS_REST_URL) && has(env.UPSTASH_REDIS_REST_TOKEN)) add("rate-limit", "ok", "Rate limiting", "Shared limiter (Upstash).");
   else add("rate-limit", "warn", "Rate limiting", "Using the per-server limiter. Fine to start; add Upstash keys to share limits across servers.");
 
+  const siteUrl = env.NEXT_PUBLIC_SITE_URL?.trim() ?? "";
+  if (!/^https:\/\//i.test(siteUrl)) {
+    add("site-url", "warn", "Site address", "Set NEXT_PUBLIC_SITE_URL to your real https:// address (for example https://yourdomain.com). Search engines and the sitemap use it.");
+  } else if (/localhost|127\.0\.0\.1|\.vercel\.app/i.test(siteUrl)) {
+    add("site-url", "warn", "Site address", `NEXT_PUBLIC_SITE_URL is ${siteUrl.slice(0, 80)}. Change it to your own domain when you move to it.`);
+  } else add("site-url", "ok", "Site address", siteUrl.slice(0, 80));
+
   if (has(env.INGESTION_DISABLE)) add("disabled", "info", "Switched-off sources", `INGESTION_DISABLE=${env.INGESTION_DISABLE}`);
   if (has(env.REVIEWER_CREDENTIALS)) add("reviewer", "info", "Reviewer console", "Configured (optional: publishing does not need it).");
 

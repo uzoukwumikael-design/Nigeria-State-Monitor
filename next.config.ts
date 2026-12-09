@@ -7,7 +7,12 @@ const buildId = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? 
   .replace(/[^a-zA-Z0-9]/g, "")
   .slice(0, 12);
 
+// NSM_TARGET=standalone builds a self-contained server folder for a Node host such as Namecheap
+// (see docs/NAMECHEAP.md). Left unset, the build is exactly what Vercel expects.
+const standalone = process.env.NSM_TARGET === "standalone";
+
 const securityHeaders = [
+  ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]),
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -34,6 +39,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_ID: buildId },
+  ...(standalone ? { output: "standalone" as const } : {}),
   poweredByHeader: false,
   compress: true,
   reactStrictMode: true,

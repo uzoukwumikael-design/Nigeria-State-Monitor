@@ -21,7 +21,10 @@ they take is recorded against their ID.
    the sign-ins and is not given to admins.
 3. Store all of them in a password manager. Give each admin only their own secret, privately (not in a group chat).
 
-## 3. Put them into Vercel
+## 3. Put them into Vercel (or cPanel)
+
+On Namecheap, add them under cPanel → Setup Node.js App → your app → Add Variable, then Restart (see `docs/NAMECHEAP.md`).
+The file `docs/secret-generator.html` makes correctly formatted values in your browser: open it by double-clicking.
 
 In Vercel go to **Settings → Environment Variables** (Production) and add:
 
