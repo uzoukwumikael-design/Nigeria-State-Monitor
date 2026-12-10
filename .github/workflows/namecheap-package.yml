@@ -1,0 +1,47 @@
+name: Namecheap package
+
+# Builds the site as a ready-to-upload folder for Namecheap hosting.
+# Run it from GitHub: Actions tab -> "Namecheap package" -> Run workflow. Download the result at the bottom of the run.
+on:
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          NSM_TARGET: standalone
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_OPERATOR_NAME: ${{ vars.NEXT_PUBLIC_OPERATOR_NAME }}
+          NEXT_PUBLIC_OPERATOR_ADDRESS: ${{ vars.NEXT_PUBLIC_OPERATOR_ADDRESS }}
+          NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.NEXT_PUBLIC_CONTACT_EMAIL }}
+          NEXT_PUBLIC_LEGAL_REVIEWED: ${{ vars.NEXT_PUBLIC_LEGAL_REVIEWED }}
+          NEXT_PUBLIC_MIN_AGE: ${{ vars.NEXT_PUBLIC_MIN_AGE }}
+          NEXT_PUBLIC_TAKEDOWN_DAYS: ${{ vars.NEXT_PUBLIC_TAKEDOWN_DAYS }}
+          NEXT_PUBLIC_GOVERNING_LAW: ${{ vars.NEXT_PUBLIC_GOVERNING_LAW }}
+      - name: Assemble the upload folder
+        run: |
+          mkdir -p package
+          cp -r .next/standalone/. package/
+          mkdir -p package/.next
+          cp -r .next/static package/.next/static
+          cp -r public package/public
+          cp namecheap/app.js package/app.js
+          test -f package/server.js
+          test -f package/package.json || echo '{"name":"nigeria-state-monitor","version":"0.2.0","private":true}' > package/package.json
+          rm -f package/.env package/.env.local
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nigeria-state-monitor-namecheap
+          path: package
+          include-hidden-files: true
+          retention-days: 14
