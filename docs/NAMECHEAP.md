@@ -87,6 +87,39 @@ PORT=3000 NODE_ENV=production pm2 start app.js --name nsm
 Put Nginx (or Caddy) in front on ports 80 and 443 with a free Let's Encrypt certificate, and give pm2 the settings from
 section 4 through its ecosystem file. Everything else, including the jobs, is the same.
 
+## 9. Making shared hosting work (Stellar Business recommended)
+
+Shared plans cap CPU, memory and simultaneous connections, so the site is set to do less work per visitor and per run.
+Add these in Setup Node.js App → Add Variable (then Restart):
+
+| Name | Value | Why |
+| --- | --- | --- |
+| `NODE_OPTIONS` | `--max-old-space-size=768` (use `512` on plain Stellar) | Keeps the site under the plan's memory limit |
+| `DATABASE_POOL_MAX` | `2` | Fewer database connections |
+| `SNAPSHOT_CACHE_SECONDS` | `120` | Visitors share one database read for two minutes |
+| `SNAPSHOT_MAX_EVENTS` | `1000` | Smaller pages and less memory |
+| `INGEST_INTERVAL_MINUTES` | `30` | Tells the collector how often it runs |
+| `INGEST_CONCURRENCY` | `2` | Fetches two publishers at a time instead of four |
+| `AUTOPUBLISH_AI_PER_RUN` | `3` | Fewer AI calls per run (only if AI is on) |
+
+Leave `COMMUNITY_PHOTOS` unset (photos off).
+
+**Collector every 30 minutes** in cPanel → Cron Jobs:
+
+```
+*/30 * * * * curl -s -m 100 -H "Authorization: Bearer YOUR_CRON_SECRET" "https://YOURDOMAIN/api/cron/ingest?background=1" > /dev/null 2>&1
+```
+
+**Put Cloudflare (free plan) in front**, so images, scripts and map data are served by Cloudflare and never reach your plan:
+1. Add the domain at cloudflare.com, then in Namecheap → Domain List → Manage → Nameservers choose Custom DNS and enter the two
+   Cloudflare nameservers.
+2. In Cloudflare: SSL/TLS → mode **Full**; turn on **Always Use HTTPS**.
+3. Caching → Cache Rules → create a rule for URL paths starting with `/_next/static/` or `/data/`: **Eligible for cache**,
+   Edge TTL one month. Do not cache anything else, and never `/api/` or `/review`.
+
+**Watch it for the first week:** cPanel → Resource Usage. Any "faults" (memory, CPU, entry processes) mean the plan is too
+small: raise `INGEST_INTERVAL_MINUTES` to 60, and if it keeps happening, move to a VPS or Hostinger (nothing else changes).
+
 ## If something goes wrong
 
 | What you see | Do this |

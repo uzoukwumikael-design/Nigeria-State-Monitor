@@ -13,8 +13,17 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 /** Start no new publisher after this many ms; the platform limit is 60 s. */
 const SOURCE_TIME_BUDGET_MS = 35_000;
-/** Publishers fetched at the same time (each is a different host). */
-const SOURCE_CONCURRENCY = 4;
+/** Publishers fetched at the same time (each is a different host). INGEST_CONCURRENCY (1 to 4) lowers it on small hosts. */
+function sourceConcurrency(): number {
+  const parsed = Number.parseInt(process.env.INGEST_CONCURRENCY?.trim() ?? "", 10);
+  return Number.isFinite(parsed) ? Math.min(4, Math.max(1, parsed)) : 4;
+}
+
+/** Minutes between scheduled runs (INGEST_INTERVAL_MINUTES, default 15). Keeps the rotation of aggregator queries even. */
+function intervalMinutes(): number {
+  const parsed = Number.parseInt(process.env.INGEST_INTERVAL_MINUTES?.trim() ?? "", 10);
+  return Number.isFinite(parsed) ? Math.min(120, Math.max(5, parsed)) : 15;
+}
 /** GDELT queries executed per invocation (see the scheduling note below). */
 const GDELT_PER_RUN = 2;
 /** After ingesting, publishing may use the remaining time up to this point. */
@@ -188,7 +197,7 @@ async function collect(request: NextRequest, id: string, databaseUrl: string): P
     // two run per invocation, walking through the list on successive runs (each query hourly at a 15-minute cadence).
     const feedSources = runnable.filter((source) => source.accessMethod !== "gdelt");
     const aggregatorSources = runnable.filter((source) => source.accessMethod === "gdelt");
-    const aggregatorTurn = pickWindow(aggregatorSources, Math.floor(Date.now() / (15 * 60_000)), GDELT_PER_RUN);
+    const aggregatorTurn = pickWindow(aggregatorSources, Math.floor(Date.now() / (intervalMinutes() * 60_000)), GDELT_PER_RUN);
     const aggregatorLater = aggregatorSources.filter((source) => !aggregatorTurn.includes(source)).map((source) => source.slug);
 
     const runOne = async (source: (typeof sources)[number]): Promise<Record<string, unknown>> => {
@@ -228,7 +237,7 @@ async function collect(request: NextRequest, id: string, databaseUrl: string): P
     };
 
     const ordered = rotate(feedSources, Math.floor(Date.now() / 60_000));
-    const outcome = await runInBatches(ordered, SOURCE_CONCURRENCY, runOne, () => Date.now() > deadline);
+    const outcome = await runInBatches(ordered, sourceConcurrency(), runOne, () => Date.now() > deadline);
     for (const source of aggregatorTurn) {
       if (Date.now() > deadline) {
         outcome.skipped.push(source);
