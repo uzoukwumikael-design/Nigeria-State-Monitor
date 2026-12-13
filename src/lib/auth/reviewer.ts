@@ -206,7 +206,12 @@ export function isSameOrigin(
   try {
     const expected = new URL(requestUrl);
     const supplied = new URL(origin);
-    return supplied.origin === expected.origin && supplied.host === host;
+    // The browser's Origin must name the host this request was sent to.
+    if (supplied.host !== host) return false;
+    if (supplied.origin === expected.origin) return true;
+    // Behind a host's proxy (Render, Namecheap) the server may see http:// while the browser used https://.
+    // An https origin on our own host is still our own site.
+    return supplied.protocol === "https:";
   } catch {
     return false;
   }

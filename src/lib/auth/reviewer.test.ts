@@ -140,4 +140,11 @@ describe("same-origin mutation checks", () => {
     expect(isSameOrigin("https://nsm.example/review", null, "nsm.example")).toBe(false);
     expect(isSameOrigin("https://nsm.example/review", "https://nsm.example", null)).toBe(false);
   });
+
+  it("accepts an https origin on our own host when a proxy ended TLS and the server sees http", () => {
+    expect(isSameOrigin("http://nsm.example/review", "https://nsm.example", "nsm.example")).toBe(true);
+    expect(isSameOrigin("http://localhost:3000/review", "https://nsm.example", "nsm.example")).toBe(true);
+    expect(isSameOrigin("http://nsm.example/review", "https://evil.example", "nsm.example")).toBe(false);
+    expect(isSameOrigin("http://nsm.example/review", "http://evil.example", "nsm.example")).toBe(false);
+  });
 });
