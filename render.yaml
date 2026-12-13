@@ -1,0 +1,63 @@
+# Render blueprint for the free web service (see docs/NAMECHEAP.md for the other hosting route).
+# In Render: New -> Blueprint -> pick this repository. Values marked "sync: false" are asked for once, in the dashboard.
+services:
+  - type: web
+    name: nigeria-state-monitor
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PORT
+        value: "3000"
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=460
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NSM_MODE
+        value: production
+      - key: NSM_REPOSITORY
+        value: postgres
+      - key: DATABASE_SSL
+        value: require
+      - key: DATABASE_POOL_MAX
+        value: "2"
+      - key: SNAPSHOT_CACHE_SECONDS
+        value: "120"
+      - key: SNAPSHOT_MAX_EVENTS
+        value: "1000"
+      - key: INGEST_INTERVAL_MINUTES
+        value: "30"
+      - key: INGEST_CONCURRENCY
+        value: "1"
+      - key: AUTOPUBLISH_MAX_PER_RUN
+        value: "15"
+      - key: COMMUNITY_PHOTOS
+        value: "off"
+      - key: DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: REVIEWER_CREDENTIALS
+        sync: false
+      - key: REVIEWER_SESSION_SECRET
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+      - key: NEXT_PUBLIC_OPERATOR_NAME
+        sync: false
+      - key: NEXT_PUBLIC_OPERATOR_ADDRESS
+        sync: false
+      - key: NEXT_PUBLIC_CONTACT_EMAIL
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: COMMUNITY_ALERT_WEBHOOK_URL
+        sync: false
