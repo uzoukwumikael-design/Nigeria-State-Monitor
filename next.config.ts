@@ -11,6 +11,10 @@ const buildId = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? 
 // (see docs/NAMECHEAP.md). Left unset, the build is exactly what Vercel expects.
 const standalone = process.env.NSM_TARGET === "standalone";
 
+// NSM_SKIP_CHECKS=1 skips the lint and type check during `next build`. It is for small build machines (Render's free
+// plan runs out of memory in that step). The same checks run on every change in GitHub/locally, so nothing is lost.
+const skipChecks = process.env.NSM_SKIP_CHECKS === "1";
+
 const securityHeaders = [
   ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]),
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -40,6 +44,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_ID: buildId },
   ...(standalone ? { output: "standalone" as const } : {}),
+  ...(skipChecks ? { typescript: { ignoreBuildErrors: true }, eslint: { ignoreDuringBuilds: true } } : {}),
   poweredByHeader: false,
   compress: true,
   reactStrictMode: true,
@@ -51,6 +56,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["lucide-react", "recharts"],
+    ...(skipChecks ? { cpus: 1, webpackMemoryOptimizations: true } : {}),
   },
   async headers() {
     return [
